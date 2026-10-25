@@ -1,8 +1,55 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Equb API", version="0.1.0")
+from app.core import router as platform
+from app.core.config import APP_NAME, get_settings
+from app.core.errors import REQUEST_ID_HEADER, register_exception_handlers
+from app.core.request_id import RequestIdMiddleware
+from app.modules.auth_users import router as auth_users
+
+API_PREFIX = "/api/v1"
 
 
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(title=f"{APP_NAME} API", version="0.1.0")
+
+    # Middleware added last runs first, so the request id is set before anything else.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "Idempotency-Key",
+            "Accept-Language",
+            "If-Match",
+            REQUEST_ID_HEADER,
+        ],
+        expose_headers=[REQUEST_ID_HEADER, "Retry-After"],
+    )
+    app.add_middleware(RequestIdMiddleware)
+
+    register_exception_handlers(app)
+
+    app.include_router(platform.router, prefix=API_PREFIX)
+    app.include_router(auth_users, prefix=API_PREFIX)
+    # Hosting platforms check /health at the root (D09 §2.1); hidden from the API docs.
+    app.add_api_route(
+        "/health",
+        platform.health,
+        response_model=platform.HealthResponse,
+        include_in_schema=False,
+    )
+    app.add_api_route(
+        "/ready",
+        platform.ready,
+        response_model=platform.ReadyResponse,
+        include_in_schema=False,
+    )
+    return app
+
+
+app = create_app()
