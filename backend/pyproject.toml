@@ -1,7 +1,7 @@
 [project]
 name = "backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "Equb group management API"
 readme = "README.md"
 authors = [
     { name = "firaol", email = "firoal2106@gmail.com" }
@@ -22,6 +22,7 @@ dependencies = [
     "slowapi",
     "sqlalchemy[asyncio]",
     "structlog",
+    "tzdata",
     "uvicorn>=0.54.0",
 ]
 
@@ -44,12 +45,22 @@ dev = [
     "ruff>=0.17.2",
 ]
 
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests", "app"]
+pythonpath = ["."]
 
 [tool.ruff]
-target-version = "py313"
 line-length = 100
+target-version = "py313"
 
 [tool.ruff.lint]
-ignore = [
-    "TRY004",  # Project convention: use ValueError for bad inputs consistently
-]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "N", "C4", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/core/errors.py" = ["E501"]
+"tests/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true

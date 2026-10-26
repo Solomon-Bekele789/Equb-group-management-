@@ -34,6 +34,10 @@ These questions come from the Master Project Plan §14.2. They must be answered 
 
 **Q-013: Supabase region (ADR-010).** Measure latency from Addis Ababa to available Supabase regions and select the lowest.
 
+**Q-014: Repository folder names.** D02 §4 and D10 describe `apps/web`, `apps/mobile` and `services/api`, but the project uses `frontend/`, `mobile/` and `backend/`. Conservative choice for now: keep the existing folders and read the plan paths as these. Also `backend/src/backend/main.py` is a leftover from `uv init` (the real app is `backend/app`); confirm before deleting it.
+
+**Q-015: Error codes for generic HTTP errors.** D03 §2 has no code for 405 (wrong method) or other generic 4xx errors raised by the framework. Conservative choice: keep the HTTP status and use `VALIDATION_ERROR` (marked `TODO(plan)` in `app/core/errors.py`).
+
 **Q-LEGAL: Ethiopian data protection.** Confirm applicable data protection obligations, cross-border storage rules, and any financial-services regulation that applies to recording (not processing) payments. Required before the pilot (D07 §10, D02 §14).
 
 ---

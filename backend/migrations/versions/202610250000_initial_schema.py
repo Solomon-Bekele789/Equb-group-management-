@@ -281,6 +281,32 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("group_id", "action"),
     )
 
+    # 13b. Contribution Rounds table
+    op.create_table(
+        "contribution_rounds",
+        sa.Column("id", postgresql.UUID(as_uuid=True), server_default=sa.text("gen_random_uuid()"), nullable=False),
+        sa.Column("group_id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column("round_no", sa.Integer(), nullable=False),
+        sa.Column("status", sa.Text(), server_default=sa.text("'scheduled'"), nullable=False),
+        sa.Column("opens_on", sa.Date(), nullable=False),
+        sa.Column("due_on", sa.Date(), nullable=False),
+        sa.Column("grace_ends_on", sa.Date(), nullable=False),
+        sa.Column("recipient_membership_id", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("rules_snapshot", postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column("opened_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("closed_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("closed_by", postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column("close_override", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+        sa.Column("version", sa.Integer(), server_default=sa.text("1"), nullable=False),
+        sa.CheckConstraint("status IN ('scheduled', 'open', 'closed')", name="ck_contribution_rounds_status"),
+        sa.ForeignKeyConstraint(["closed_by"], ["users.id"]),
+        sa.ForeignKeyConstraint(["group_id"], ["equb_groups.id"]),
+        sa.ForeignKeyConstraint(["recipient_membership_id"], ["memberships.id"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("group_id", "round_no", name="uq_contribution_rounds_group_round_no"),
+    )
+    op.create_index("ix_contribution_rounds_status_opens", "contribution_rounds", ["group_id", "status", "opens_on"], unique=False)
+
     # 14. Idempotency Keys table
     op.create_table(
         "idempotency_keys",
@@ -371,6 +397,8 @@ def downgrade() -> None:
     op.drop_table("draws")
     op.drop_table("app_config")
     op.drop_table("feature_flags")
+    op.drop_index("ix_contribution_rounds_status_opens", table_name="contribution_rounds")
+    op.drop_table("contribution_rounds")
     op.execute("DROP TRIGGER IF EXISTS trg_audit_logs_immutable ON audit_logs;")
     op.execute("DROP FUNCTION IF EXISTS block_audit_log_modification();")
     op.drop_index("ix_audit_logs_entity", table_name="audit_logs")
