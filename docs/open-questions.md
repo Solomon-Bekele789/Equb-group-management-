@@ -38,6 +38,10 @@ These questions come from the Master Project Plan §14.2. They must be answered 
 
 **Q-015: Error codes for generic HTTP errors.** D03 §2 has no code for 405 (wrong method) or other generic 4xx errors raised by the framework. Conservative choice: keep the HTTP status and use `VALIDATION_ERROR` (marked `TODO(plan)` in `app/core/errors.py`).
 
+**Q-016: Re-authentication error code.** D07 §7 says sensitive actions return `403 AUTH_REAUTH_REQUIRED`, but D03 §2 does not list that code. D07 outranks D03 only for security rules, so the code will be added to the catalog when the first sensitive endpoint is built (Phase 5). Not needed in Phase 1.
+
+**Q-017: Token issuer and audience.** D02 §7 says the API checks `iss` and `aud` but not their values. Assumed the Supabase defaults: issuer `<SUPABASE_URL>/auth/v1` and audience `authenticated`. Confirm against a real token from your Supabase project.
+
 **Q-LEGAL: Ethiopian data protection.** Confirm applicable data protection obligations, cross-border storage rules, and any financial-services regulation that applies to recording (not processing) payments. Required before the pilot (D07 §10, D02 §14).
 
 ---

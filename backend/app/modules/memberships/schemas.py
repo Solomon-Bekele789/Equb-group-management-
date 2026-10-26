@@ -9,7 +9,6 @@ from typing import Literal
 
 from pydantic import Field, field_validator
 
-from app.core.money import PositiveMoney
 from app.core.schemas import ApiModel
 
 _E164_PHONE = re.compile(r"^\+[1-9]\d{6,14}$")

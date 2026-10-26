@@ -29,6 +29,4 @@ class Draw(Base):
         DateTime(timezone=True), nullable=False, server_default=text("now()")
     )
 
-    __table_args__ = (
-        UniqueConstraint("group_id", name="uq_draws_group"),
-    )
+    __table_args__ = (UniqueConstraint("group_id", name="uq_draws_group"),)

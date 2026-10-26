@@ -3,12 +3,11 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.core.audit import AuditService
 from app.core.auth import (
     AuthUser,
-    CurrentUser,
     check_roles,
     require_member,
 )
@@ -111,6 +110,7 @@ async def get_financial_summary(
     ctx = await require_member(m.group_id, user, session)
     if ctx.role == "member" and m.user_id != user.user_id:
         from app.core.errors import AppError, ErrorCode
+
         raise AppError(ErrorCode.AUTH_FORBIDDEN)
     return await service.get_financial_summary(id)
 

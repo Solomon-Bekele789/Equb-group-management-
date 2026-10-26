@@ -9,9 +9,8 @@ import pytest
 from app.core.auth import CurrentUser
 from app.core.errors import AppError, ErrorCode
 from app.models.group import Group
-from app.models.membership import Invitation, Membership
+from app.models.membership import Membership
 from app.modules.memberships.schemas import (
-    InvitationCreateRequest,
     MemberRegisterRequest,
     MemberReplaceRequest,
     MemberUpdateRequest,

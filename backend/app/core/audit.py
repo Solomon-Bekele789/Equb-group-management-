@@ -3,6 +3,7 @@
 Every state-changing service call writes an audit record in the same
 transaction. The audit log is append-only.
 """
+
 from __future__ import annotations
 
 import uuid

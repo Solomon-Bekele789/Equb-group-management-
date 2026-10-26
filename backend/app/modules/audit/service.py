@@ -64,9 +64,9 @@ class AuditReadService:
             query = query.where(AuditLog.created_at <= to_date)
 
         if cursor:
-            decoded = decode_cursor(cursor)
-            cursor_id = decoded.get("id")
-            if cursor_id:
+            decoded = decode_cursor(cursor, expected_length=1)
+            cursor_id = decoded[0]
+            if isinstance(cursor_id, int):
                 query = query.where(AuditLog.id < cursor_id)
 
         query = query.order_by(AuditLog.id.desc()).limit(page_size + 1)
@@ -77,7 +77,7 @@ class AuditReadService:
         items = logs[:page_size]
         next_cursor = None
         if has_more and items:
-            next_cursor = encode_cursor({"id": items[-1].id})
+            next_cursor = encode_cursor([items[-1].id])
 
         return AuditLogPage(
             items=[self._to_response(item) for item in items],
@@ -86,9 +86,7 @@ class AuditReadService:
         )
 
     async def get_audit_log(self, log_id: int) -> AuditLogResponse:
-        res = await self.session.execute(
-            select(AuditLog).where(AuditLog.id == log_id)
-        )
+        res = await self.session.execute(select(AuditLog).where(AuditLog.id == log_id))
         log = res.scalar_one_or_none()
         if log is None:
             raise AppError(ErrorCode.NOT_FOUND)

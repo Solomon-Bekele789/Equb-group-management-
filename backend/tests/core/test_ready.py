@@ -24,11 +24,11 @@ def test_ready_endpoint_success(test_app) -> None:
     with TestClient(test_app) as client:
         response = client.get("/api/v1/ready")
         assert response.status_code == 200
-        assert response.json() == {"status": "ok", "database": "connected"}
+        assert response.json() == {"status": "ready", "database": True}
 
         root_response = client.get("/ready")
         assert root_response.status_code == 200
-        assert root_response.json() == {"status": "ok", "database": "connected"}
+        assert root_response.json() == {"status": "ready", "database": True}
 
 
 def test_ready_endpoint_database_failure(test_app) -> None:
@@ -43,6 +43,4 @@ def test_ready_endpoint_database_failure(test_app) -> None:
     with TestClient(test_app, raise_server_exceptions=False) as client:
         response = client.get("/api/v1/ready")
         assert response.status_code == 503
-        body = response.json()
-        assert body["code"] == "INTERNAL_ERROR"
-        assert body["message"] == "Database is not ready"
+        assert response.json() == {"status": "unavailable", "database": False}

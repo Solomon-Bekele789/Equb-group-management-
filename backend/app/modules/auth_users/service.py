@@ -319,7 +319,10 @@ class UserService:
             if (other_owners_count.scalar() or 0) == 0:
                 raise AppError(
                     ErrorCode.RULE_VIOLATION,
-                    message="You cannot delete your account while you are the sole owner of an active group.",
+                    message=(
+                        "You cannot delete your account while you are the sole owner "
+                        "of an active group."
+                    ),
                 )
 
         # 2. Anonymize user

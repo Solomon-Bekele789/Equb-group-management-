@@ -4,6 +4,7 @@ Mutations marked [idem] require the Idempotency-Key header. A repeated key
 with the same body replays the stored response; with a different body it
 returns 409 IDEMPOTENCY_CONFLICT.
 """
+
 from __future__ import annotations
 
 import hashlib

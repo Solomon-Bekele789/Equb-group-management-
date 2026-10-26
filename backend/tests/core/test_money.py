@@ -46,7 +46,13 @@ def test_format_money_always_has_two_decimals() -> None:
 
 @pytest.mark.parametrize(
     ("raw", "expected"),
-    [("1250.00", "1250.00"), ("1250", "1250.00"), ("0.5", "0.50"), (" 5.25 ", "5.25"), ("-5.00", "-5.00")],
+    [
+        ("1250.00", "1250.00"),
+        ("1250", "1250.00"),
+        ("0.5", "0.50"),
+        (" 5.25 ", "5.25"),
+        ("-5.00", "-5.00"),
+    ],
 )
 def test_parse_money_accepts_valid_text(raw: str, expected: str) -> None:
     assert parse_money(raw) == D(expected)

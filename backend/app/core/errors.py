@@ -73,47 +73,169 @@ class ErrorCode(StrEnum):
 # `errors.<area>.<name>` pattern from D01 §8 and must exist in en.json/am.json.
 _CATALOG: dict[ErrorCode, tuple[int, str, str]] = {
     ErrorCode.IDEMPOTENCY_KEY_REQUIRED: (
-        400, "errors.idempotency.keyRequired", "The Idempotency-Key header is required.",
+        400,
+        "errors.idempotency.keyRequired",
+        "The Idempotency-Key header is required.",
     ),
-    ErrorCode.INVALID_CURSOR: (400, "errors.pagination.invalidCursor", "The page cursor is not valid."),
-    ErrorCode.AUTH_INVALID_TOKEN: (401, "errors.auth.invalidToken", "Your session is not valid. Please sign in again."),
-    ErrorCode.AUTH_TOKEN_EXPIRED: (401, "errors.auth.tokenExpired", "Your session has expired. Please sign in again."),
-    ErrorCode.AUTH_ACCOUNT_DISABLED: (401, "errors.auth.accountDisabled", "This account is disabled."),
+    ErrorCode.INVALID_CURSOR: (
+        400,
+        "errors.pagination.invalidCursor",
+        "The page cursor is not valid.",
+    ),
+    ErrorCode.AUTH_INVALID_TOKEN: (
+        401,
+        "errors.auth.invalidToken",
+        "Your session is not valid. Please sign in again.",
+    ),
+    ErrorCode.AUTH_TOKEN_EXPIRED: (
+        401,
+        "errors.auth.tokenExpired",
+        "Your session has expired. Please sign in again.",
+    ),
+    ErrorCode.AUTH_ACCOUNT_DISABLED: (
+        401,
+        "errors.auth.accountDisabled",
+        "This account is disabled.",
+    ),
     ErrorCode.AUTH_FORBIDDEN: (403, "errors.auth.forbidden", "You are not allowed to do this."),
-    ErrorCode.MEMBERSHIP_NOT_ACTIVE: (403, "errors.membership.notActive", "Your membership in this group is not active."),
-    ErrorCode.MFA_REQUIRED: (403, "errors.auth.mfaRequired", "Multi-factor authentication is required."),
-    ErrorCode.SELF_APPROVAL_NOT_ALLOWED: (403, "errors.approval.selfApproval", "You cannot approve your own request."),
+    ErrorCode.MEMBERSHIP_NOT_ACTIVE: (
+        403,
+        "errors.membership.notActive",
+        "Your membership in this group is not active.",
+    ),
+    ErrorCode.MFA_REQUIRED: (
+        403,
+        "errors.auth.mfaRequired",
+        "Multi-factor authentication is required.",
+    ),
+    ErrorCode.SELF_APPROVAL_NOT_ALLOWED: (
+        403,
+        "errors.approval.selfApproval",
+        "You cannot approve your own request.",
+    ),
     ErrorCode.NOT_FOUND: (404, "errors.common.notFound", "We could not find what you asked for."),
-    ErrorCode.CONFLICT: (409, "errors.common.conflict", "This item was changed by someone else. Reload and try again."),
-    ErrorCode.IDEMPOTENCY_CONFLICT: (409, "errors.idempotency.conflict", "This request key was already used with different data."),
+    ErrorCode.CONFLICT: (
+        409,
+        "errors.common.conflict",
+        "This item was changed by someone else. Reload and try again.",
+    ),
+    ErrorCode.IDEMPOTENCY_CONFLICT: (
+        409,
+        "errors.idempotency.conflict",
+        "This request key was already used with different data.",
+    ),
     ErrorCode.GROUP_NOT_ACTIVE: (409, "errors.group.notActive", "This group is not active."),
-    ErrorCode.INVALID_STATE_TRANSITION: (409, "errors.common.invalidStateTransition", "This action is not allowed in the current state."),
+    ErrorCode.INVALID_STATE_TRANSITION: (
+        409,
+        "errors.common.invalidStateTransition",
+        "This action is not allowed in the current state.",
+    ),
     ErrorCode.ROUND_NOT_OPEN: (409, "errors.round.notOpen", "This round is not open."),
     ErrorCode.ROUND_CLOSED: (409, "errors.round.closed", "This round is closed."),
-    ErrorCode.PAYMENT_ALREADY_VERIFIED: (409, "errors.payment.alreadyVerified", "This payment was already verified."),
-    ErrorCode.DUPLICATE_PAYMENT_REFERENCE: (409, "errors.payment.duplicateReference", "This payment reference was already used."),
-    ErrorCode.OVERPAYMENT: (409, "errors.payment.overpayment", "The amount is more than what is owed."),
-    ErrorCode.PAYOUT_ALREADY_EXISTS: (409, "errors.payout.alreadyExists", "A payout already exists for this round."),
-    ErrorCode.RECIPIENT_NOT_ELIGIBLE: (409, "errors.payout.recipientNotEligible", "The recipient is not eligible for this payout."),
-    ErrorCode.INSUFFICIENT_FUNDS: (409, "errors.ledger.insufficientFunds", "There are not enough funds for this payment method."),
-    ErrorCode.COLLECTION_INCOMPLETE: (409, "errors.payout.collectionIncomplete", "Not all contributions have been collected."),
-    ErrorCode.APPROVAL_REQUIRED: (409, "errors.approval.required", "This action needs approval first."),
-    ErrorCode.APPROVAL_NOT_PENDING: (409, "errors.approval.notPending", "This approval request is no longer pending."),
-    ErrorCode.PENALTY_ALREADY_PAID: (409, "errors.penalty.alreadyPaid", "This penalty was already paid."),
-    ErrorCode.DOCUMENT_LOCKED: (409, "errors.document.locked", "This document is linked to a final record and cannot be removed."),
+    ErrorCode.PAYMENT_ALREADY_VERIFIED: (
+        409,
+        "errors.payment.alreadyVerified",
+        "This payment was already verified.",
+    ),
+    ErrorCode.DUPLICATE_PAYMENT_REFERENCE: (
+        409,
+        "errors.payment.duplicateReference",
+        "This payment reference was already used.",
+    ),
+    ErrorCode.OVERPAYMENT: (
+        409,
+        "errors.payment.overpayment",
+        "The amount is more than what is owed.",
+    ),
+    ErrorCode.PAYOUT_ALREADY_EXISTS: (
+        409,
+        "errors.payout.alreadyExists",
+        "A payout already exists for this round.",
+    ),
+    ErrorCode.RECIPIENT_NOT_ELIGIBLE: (
+        409,
+        "errors.payout.recipientNotEligible",
+        "The recipient is not eligible for this payout.",
+    ),
+    ErrorCode.INSUFFICIENT_FUNDS: (
+        409,
+        "errors.ledger.insufficientFunds",
+        "There are not enough funds for this payment method.",
+    ),
+    ErrorCode.COLLECTION_INCOMPLETE: (
+        409,
+        "errors.payout.collectionIncomplete",
+        "Not all contributions have been collected.",
+    ),
+    ErrorCode.APPROVAL_REQUIRED: (
+        409,
+        "errors.approval.required",
+        "This action needs approval first.",
+    ),
+    ErrorCode.APPROVAL_NOT_PENDING: (
+        409,
+        "errors.approval.notPending",
+        "This approval request is no longer pending.",
+    ),
+    ErrorCode.PENALTY_ALREADY_PAID: (
+        409,
+        "errors.penalty.alreadyPaid",
+        "This penalty was already paid.",
+    ),
+    ErrorCode.DOCUMENT_LOCKED: (
+        409,
+        "errors.document.locked",
+        "This document is linked to a final record and cannot be removed.",
+    ),
     ErrorCode.POLL_CLOSED: (409, "errors.poll.closed", "This poll is closed."),
-    ErrorCode.ALREADY_VOTED_SAME: (409, "errors.poll.alreadyVotedSame", "You already voted for this option."),
+    ErrorCode.ALREADY_VOTED_SAME: (
+        409,
+        "errors.poll.alreadyVotedSame",
+        "You already voted for this option.",
+    ),
     ErrorCode.QUORUM_NOT_MET: (409, "errors.poll.quorumNotMet", "Not enough members voted."),
-    ErrorCode.RECONCILIATION_UNRESOLVED: (409, "errors.reconciliation.unresolved", "There is an unresolved reconciliation."),
-    ErrorCode.CLOSURE_BLOCKED: (409, "errors.group.closureBlocked", "The group cannot be closed yet."),
-    ErrorCode.MEMBER_LIMIT_REACHED: (409, "errors.membership.limitReached", "The group already has the maximum number of members."),
+    ErrorCode.RECONCILIATION_UNRESOLVED: (
+        409,
+        "errors.reconciliation.unresolved",
+        "There is an unresolved reconciliation.",
+    ),
+    ErrorCode.CLOSURE_BLOCKED: (
+        409,
+        "errors.group.closureBlocked",
+        "The group cannot be closed yet.",
+    ),
+    ErrorCode.MEMBER_LIMIT_REACHED: (
+        409,
+        "errors.membership.limitReached",
+        "The group already has the maximum number of members.",
+    ),
     ErrorCode.DRAW_ALREADY_DONE: (409, "errors.draw.alreadyDone", "The draw was already done."),
-    ErrorCode.INVITATION_INVALID: (409, "errors.invitation.invalid", "This invitation is not valid."),
+    ErrorCode.INVITATION_INVALID: (
+        409,
+        "errors.invitation.invalid",
+        "This invitation is not valid.",
+    ),
     ErrorCode.FILE_TOO_LARGE: (413, "errors.file.tooLarge", "The file is too large."),
-    ErrorCode.FILE_TYPE_NOT_ALLOWED: (415, "errors.file.typeNotAllowed", "This file type is not allowed."),
-    ErrorCode.VALIDATION_ERROR: (422, "errors.common.validation", "Some of the information is not valid."),
-    ErrorCode.RULE_VIOLATION: (422, "errors.common.ruleViolation", "This action breaks a group rule."),
-    ErrorCode.RATE_LIMITED: (429, "errors.common.rateLimited", "Too many requests. Please try again soon."),
+    ErrorCode.FILE_TYPE_NOT_ALLOWED: (
+        415,
+        "errors.file.typeNotAllowed",
+        "This file type is not allowed.",
+    ),
+    ErrorCode.VALIDATION_ERROR: (
+        422,
+        "errors.common.validation",
+        "Some of the information is not valid.",
+    ),
+    ErrorCode.RULE_VIOLATION: (
+        422,
+        "errors.common.ruleViolation",
+        "This action breaks a group rule.",
+    ),
+    ErrorCode.RATE_LIMITED: (
+        429,
+        "errors.common.rateLimited",
+        "Too many requests. Please try again soon.",
+    ),
     ErrorCode.INTERNAL_ERROR: (500, "errors.common.internal", "Something went wrong on our side."),
 }
 
@@ -288,4 +410,3 @@ def register_exception_handlers(app: FastAPI) -> None:
 def error_message_keys() -> list[str]:
     """All message keys used here. Used later by the i18n completeness check."""
     return sorted(key for _, key, _ in _CATALOG.values())
-

@@ -1,8 +1,12 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core import router as platform
 from app.core.config import APP_NAME, get_settings
+from app.core.database import dispose_engine
 from app.core.errors import REQUEST_ID_HEADER, register_exception_handlers
 from app.core.request_id import RequestIdMiddleware
 from app.modules.audit import router as audit
@@ -13,9 +17,16 @@ from app.modules.memberships import router as memberships
 API_PREFIX = "/api/v1"
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    yield
+    # Shutdown: close the database connections.
+    await dispose_engine()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title=f"{APP_NAME} API", version="0.1.0")
+    app = FastAPI(title=f"{APP_NAME} API", version="0.1.0", lifespan=lifespan)
 
     # Middleware added last runs first, so the request id is set before anything else.
     app.add_middleware(
@@ -42,7 +53,8 @@ def create_app() -> FastAPI:
     app.include_router(groups, prefix=API_PREFIX)
     app.include_router(memberships, prefix=API_PREFIX)
     app.include_router(audit, prefix=API_PREFIX)
-    # Hosting platforms check /health at the root (D09 §2.1); hidden from the API docs.
+    # Hosting platforms check /health and /ready at the root (D09 §2.1);
+    # hidden from the API docs.
     app.add_api_route(
         "/health",
         platform.health,

@@ -8,7 +8,6 @@ from fastapi import APIRouter, Depends, Request
 from app.core.audit import AuditService
 from app.core.auth import (
     AuthUser,
-    CurrentUser,
     check_roles,
     require_member,
 )

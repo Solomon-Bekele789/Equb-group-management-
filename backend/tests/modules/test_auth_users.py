@@ -49,7 +49,9 @@ def client(test_user: CurrentUser, mock_service: MagicMock) -> TestClient:
 # ---- Router / Endpoint Tests ---------------------------------------------
 
 
-def test_get_me_success(client: TestClient, test_user: CurrentUser, mock_service: MagicMock) -> None:
+def test_get_me_success(
+    client: TestClient, test_user: CurrentUser, mock_service: MagicMock
+) -> None:
     now = datetime.now(UTC)
     mock_service.get_me = AsyncMock(
         return_value={
@@ -88,7 +90,9 @@ def test_patch_me_validation_error_on_short_display_name(client: TestClient) -> 
     assert data["code"] == "VALIDATION_ERROR"
 
 
-def test_patch_me_success(client: TestClient, test_user: CurrentUser, mock_service: MagicMock) -> None:
+def test_patch_me_success(
+    client: TestClient, test_user: CurrentUser, mock_service: MagicMock
+) -> None:
     now = datetime.now(UTC)
     mock_service.update_me = AsyncMock(
         return_value={
@@ -226,7 +230,9 @@ async def test_update_me_resets_phone_verified_on_phone_change(test_user: Curren
 
 
 @pytest.mark.asyncio
-async def test_delete_account_blocked_for_sole_owner_of_active_group(test_user: CurrentUser) -> None:
+async def test_delete_account_blocked_for_sole_owner_of_active_group(
+    test_user: CurrentUser,
+) -> None:
     mock_session = AsyncMock()
     group_id = uuid.uuid4()
 

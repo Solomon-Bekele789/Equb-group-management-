@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import secrets
-import string
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -93,9 +92,7 @@ class MembershipService:
         group_id: uuid.UUID,
         req: MemberRegisterRequest,
     ) -> MemberResponse:
-        g_res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+        g_res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = g_res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -152,9 +149,7 @@ class MembershipService:
     async def get_member(
         self, member_id: uuid.UUID, caller_role: str, caller_user_id: uuid.UUID
     ) -> MemberResponse:
-        res = await self.session.execute(
-            select(Membership).where(Membership.id == member_id)
-        )
+        res = await self.session.execute(select(Membership).where(Membership.id == member_id))
         m = res.scalar_one_or_none()
         if m is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -167,9 +162,7 @@ class MembershipService:
         req: MemberUpdateRequest,
         caller_role: str,
     ) -> MemberResponse:
-        res = await self.session.execute(
-            select(Membership).where(Membership.id == member_id)
-        )
+        res = await self.session.execute(select(Membership).where(Membership.id == member_id))
         member = res.scalar_one_or_none()
         if member is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -219,12 +212,8 @@ class MembershipService:
         await self.session.flush()
         return self._to_member_response(member, caller_role, user.user_id)
 
-    async def get_financial_summary(
-        self, member_id: uuid.UUID
-    ) -> FinancialSummaryResponse:
-        res = await self.session.execute(
-            select(Membership).where(Membership.id == member_id)
-        )
+    async def get_financial_summary(self, member_id: uuid.UUID) -> FinancialSummaryResponse:
+        res = await self.session.execute(select(Membership).where(Membership.id == member_id))
         m = res.scalar_one_or_none()
         if m is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -242,12 +231,8 @@ class MembershipService:
             missed_payments_count=0,
         )
 
-    async def suspend_member(
-        self, user: CurrentUser, member_id: uuid.UUID
-    ) -> MemberResponse:
-        res = await self.session.execute(
-            select(Membership).where(Membership.id == member_id)
-        )
+    async def suspend_member(self, user: CurrentUser, member_id: uuid.UUID) -> MemberResponse:
+        res = await self.session.execute(select(Membership).where(Membership.id == member_id))
         m = res.scalar_one_or_none()
         if m is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -269,12 +254,8 @@ class MembershipService:
         await self.session.flush()
         return self._to_member_response(m, caller_role="owner", caller_user_id=user.user_id)
 
-    async def reinstate_member(
-        self, user: CurrentUser, member_id: uuid.UUID
-    ) -> MemberResponse:
-        res = await self.session.execute(
-            select(Membership).where(Membership.id == member_id)
-        )
+    async def reinstate_member(self, user: CurrentUser, member_id: uuid.UUID) -> MemberResponse:
+        res = await self.session.execute(select(Membership).where(Membership.id == member_id))
         m = res.scalar_one_or_none()
         if m is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -296,12 +277,8 @@ class MembershipService:
         await self.session.flush()
         return self._to_member_response(m, caller_role="owner", caller_user_id=user.user_id)
 
-    async def remove_member(
-        self, user: CurrentUser, member_id: uuid.UUID
-    ) -> MemberResponse:
-        res = await self.session.execute(
-            select(Membership).where(Membership.id == member_id)
-        )
+    async def remove_member(self, user: CurrentUser, member_id: uuid.UUID) -> MemberResponse:
+        res = await self.session.execute(select(Membership).where(Membership.id == member_id))
         m = res.scalar_one_or_none()
         if m is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -327,9 +304,7 @@ class MembershipService:
     async def replace_member(
         self, user: CurrentUser, member_id: uuid.UUID, req: MemberReplaceRequest
     ) -> MemberResponse:
-        res = await self.session.execute(
-            select(Membership).where(Membership.id == member_id)
-        )
+        res = await self.session.execute(select(Membership).where(Membership.id == member_id))
         old_m = res.scalar_one_or_none()
         if old_m is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -372,7 +347,10 @@ class MembershipService:
                 entity_id=new_m.id,
                 group_id=old_m.group_id,
                 actor_user_id=user.user_id,
-                after={"replaced_member_id": str(old_m.id), "transfer_arrears": req.transfer_arrears},
+                after={
+                    "replaced_member_id": str(old_m.id),
+                    "transfer_arrears": req.transfer_arrears,
+                },
             )
 
         await self.session.flush()
@@ -449,9 +427,7 @@ class MembershipService:
         ]
 
     async def revoke_invitation(self, user: CurrentUser, invitation_id: uuid.UUID) -> None:
-        res = await self.session.execute(
-            select(Invitation).where(Invitation.id == invitation_id)
-        )
+        res = await self.session.execute(select(Invitation).where(Invitation.id == invitation_id))
         inv = res.scalar_one_or_none()
         if inv is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -471,7 +447,11 @@ class MembershipService:
 
         inv, group = row
         now = datetime.now(UTC)
-        if inv.revoked_at or (inv.expires_at and inv.expires_at < now) or (inv.max_uses and inv.use_count >= inv.max_uses):
+        if (
+            inv.revoked_at
+            or (inv.expires_at and inv.expires_at < now)
+            or (inv.max_uses and inv.use_count >= inv.max_uses)
+        ):
             raise AppError(ErrorCode.INVITATION_INVALID)
 
         count_res = await self.session.execute(
@@ -489,9 +469,7 @@ class MembershipService:
             role_on_join=inv.role_on_join,
         )
 
-    async def join_by_invitation(
-        self, user: CurrentUser, code: str
-    ) -> MemberResponse:
+    async def join_by_invitation(self, user: CurrentUser, code: str) -> MemberResponse:
         res = await self.session.execute(
             select(Invitation, Group)
             .join(Group, Invitation.group_id == Group.id)
@@ -504,7 +482,11 @@ class MembershipService:
 
         inv, group = row
         now = datetime.now(UTC)
-        if inv.revoked_at or (inv.expires_at and inv.expires_at < now) or (inv.max_uses and inv.use_count >= inv.max_uses):
+        if (
+            inv.revoked_at
+            or (inv.expires_at and inv.expires_at < now)
+            or (inv.max_uses and inv.use_count >= inv.max_uses)
+        ):
             raise AppError(ErrorCode.INVITATION_INVALID)
 
         # Check if already a member
@@ -530,7 +512,9 @@ class MembershipService:
                 claimed_m.version += 1
                 inv.use_count += 1
                 await self.session.flush()
-                return self._to_member_response(claimed_m, caller_role=claimed_m.role, caller_user_id=user.user_id)
+                return self._to_member_response(
+                    claimed_m, caller_role=claimed_m.role, caller_user_id=user.user_id
+                )
 
         # Normal join: create new membership
         count_res = await self.session.execute(
@@ -567,7 +551,9 @@ class MembershipService:
         inv.use_count += 1
 
         await self.session.flush()
-        return self._to_member_response(new_member, caller_role=new_member.role, caller_user_id=user.user_id)
+        return self._to_member_response(
+            new_member, caller_role=new_member.role, caller_user_id=user.user_id
+        )
 
     # --- Join Requests ---
 
@@ -636,12 +622,8 @@ class MembershipService:
         await self.session.flush()
         return self._to_member_response(member, caller_role="owner", caller_user_id=user.user_id)
 
-    async def reject_join_request(
-        self, user: CurrentUser, request_id: uuid.UUID
-    ) -> None:
-        res = await self.session.execute(
-            select(JoinRequest).where(JoinRequest.id == request_id)
-        )
+    async def reject_join_request(self, user: CurrentUser, request_id: uuid.UUID) -> None:
+        res = await self.session.execute(select(JoinRequest).where(JoinRequest.id == request_id))
         j_req = res.scalar_one_or_none()
         if j_req is None:
             raise AppError(ErrorCode.NOT_FOUND)

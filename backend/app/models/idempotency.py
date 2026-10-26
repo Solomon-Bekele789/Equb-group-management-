@@ -25,6 +25,4 @@ class IdempotencyKey(Base):
     )
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (
-        Index("ix_idempotency_keys_expires", "expires_at"),
-    )
+    __table_args__ = (Index("ix_idempotency_keys_expires", "expires_at"),)

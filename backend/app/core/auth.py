@@ -9,6 +9,7 @@ Dependencies:
 - ``require_member(group_id)``: returns the caller's active membership.
 - ``require_role(group_id, roles)``: same as above plus role check.
 """
+
 from __future__ import annotations
 
 import logging
@@ -72,12 +73,12 @@ def decode_access_token(token: str, settings: Settings) -> dict[str, Any]:
         )
         return payload
     except jwt.ExpiredSignatureError:
-        raise AppError(ErrorCode.AUTH_TOKEN_EXPIRED)
+        raise AppError(ErrorCode.AUTH_TOKEN_EXPIRED) from None
     except jwt.InvalidTokenError:
-        raise AppError(ErrorCode.AUTH_INVALID_TOKEN)
+        raise AppError(ErrorCode.AUTH_INVALID_TOKEN) from None
     except Exception:
         logger.exception("JWT verification failed")
-        raise AppError(ErrorCode.AUTH_INVALID_TOKEN)
+        raise AppError(ErrorCode.AUTH_INVALID_TOKEN) from None
 
 
 async def _get_credentials(
@@ -142,7 +143,7 @@ async def get_current_user(
     try:
         user_id = uuid.UUID(sub)
     except ValueError:
-        raise AppError(ErrorCode.AUTH_INVALID_TOKEN)
+        raise AppError(ErrorCode.AUTH_INVALID_TOKEN) from None
 
     result = await session.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
@@ -151,7 +152,9 @@ async def get_current_user(
         # Auto-provision from token claims.
         email = payload.get("email")
         phone = payload.get("phone")
-        name_meta = payload.get("user_metadata", {}).get("full_name") or payload.get("user_metadata", {}).get("name")
+        name_meta = payload.get("user_metadata", {}).get("full_name") or payload.get(
+            "user_metadata", {}
+        ).get("name")
         display_name = name_meta or email or phone or "User"
         user = User(
             id=user_id,

@@ -21,9 +21,7 @@ from app.core.calendar import (
         ((2019, 2, 14), date(2026, 10, 24)),
     ],
 )
-def test_ethiopian_calendar_shared_test_vectors(
-    eth: tuple[int, int, int], greg: date
-) -> None:
+def test_ethiopian_calendar_shared_test_vectors(eth: tuple[int, int, int], greg: date) -> None:
     assert ethiopian_to_gregorian(*eth) == greg
     assert gregorian_to_ethiopian(greg) == eth
 
@@ -44,7 +42,7 @@ def test_add_ethiopian_months_clamps_pagume() -> None:
     # Day 21 clamped to Pagume length = 6 days.
     start = date(2026, 10, 1)
     pagume_date = add_ethiopian_months(start, 12)
-    ey, em, ed = gregorian_to_ethiopian(pagume_date)
+    _ey, em, ed = gregorian_to_ethiopian(pagume_date)
     assert em == 13
     assert ed <= 6
 

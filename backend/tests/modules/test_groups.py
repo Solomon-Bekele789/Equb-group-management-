@@ -11,15 +11,11 @@ from fastapi.testclient import TestClient
 from app.core.auth import CurrentUser, get_current_user
 from app.core.errors import AppError, ErrorCode
 from app.main import create_app
-from app.models.approval import ApprovalPolicy
-from app.models.group import Group, GroupCounter, GroupSettings
+from app.models.group import Group, GroupCounter
 from app.models.membership import Membership
 from app.modules.groups.router import get_group_service
 from app.modules.groups.schemas import (
-    ApprovalPoliciesUpdateRequest,
-    ApprovalPolicyItem,
     GroupCreateRequest,
-    GroupSettingsUpdateRequest,
     GroupUpdateRequest,
 )
 from app.modules.groups.service import GroupService
@@ -145,7 +141,9 @@ async def test_service_create_group_allocates_counter_and_owner_member(
     assert res.group_no == "EQ-000006"
     assert counter.last_group_no == 6
     # Verify group, settings, 10 policies, and membership were added
-    assert mock_session.add.call_count == 13  # 1 group + 1 settings + 10 approval policies + 1 member
+    assert (
+        mock_session.add.call_count == 13
+    )  # 1 group + 1 settings + 10 approval policies + 1 member
 
 
 @pytest.mark.asyncio
@@ -192,7 +190,9 @@ async def test_activate_group_precondition_member_count_mismatch(
         await service.activate_group(owner_user, group_id)
 
     assert exc_info.value.code == ErrorCode.RULE_VIOLATION
-    assert any(d.issue_key == "errors.activation.memberCountMismatch" for d in exc_info.value.details)
+    assert any(
+        d.issue_key == "errors.activation.memberCountMismatch" for d in exc_info.value.details
+    )
 
 
 @pytest.mark.asyncio

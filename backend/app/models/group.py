@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
 class GroupCounter(Base):
     """Single-row table locked during group creation to generate group_no."""
+
     __tablename__ = "group_counters"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, server_default=text("1"))
@@ -48,11 +49,15 @@ class Group(Base):
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'draft'"))
     currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default=text("'ETB'"))
-    timezone: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'Africa/Addis_Ababa'"))
+    timezone: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'Africa/Addis_Ababa'")
+    )
     contribution_amount: Mapped[Decimal] = mapped_column(Numeric(14, 2), nullable=False)
     frequency: Mapped[str] = mapped_column(Text, nullable=False)
     interval_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    schedule_calendar: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'gregorian'"))
+    schedule_calendar: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=text("'gregorian'")
+    )
     rounds_total: Mapped[int] = mapped_column(Integer, nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
     due_offset_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
@@ -106,37 +111,51 @@ class GroupSettings(Base):
     group_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("equb_groups.id", ondelete="CASCADE"), primary_key=True
     )
-    penalty_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    penalty_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     penalty_type: Mapped[str | None] = mapped_column(Text, nullable=True)
     penalty_value: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     penalty_cap: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
-    penalty_recurring: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-    allow_partial_payments: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-    payout_requires_full_collection: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
+    penalty_recurring: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
-    payout_deduction_type: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'none'"))
+    allow_partial_payments: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    payout_requires_full_collection: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=text("true")
+    )
+    payout_deduction_type: Mapped[str] = mapped_column(
+        Text, nullable=False, default="none", server_default=text("'none'")
+    )
     payout_deduction_value: Mapped[Decimal] = mapped_column(
-        Numeric(14, 2), nullable=False, server_default=text("0")
+        Numeric(14, 2), nullable=False, default=Decimal("0.00"), server_default=text("0")
     )
     require_reconciliation_on_close: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
     reminder_days: Mapped[list[int]] = mapped_column(
-        ARRAY(Integer), nullable=False, server_default=text("'{3,1,0}'")
+        ARRAY(Integer), nullable=False, default=lambda: [3, 1, 0], server_default=text("'{3,1,0}'")
     )
     voting_required_for_rule_changes: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("false")
+        Boolean, nullable=False, default=False, server_default=text("false")
     )
-    quorum_percent: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("50"))
+    quorum_percent: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=50, server_default=text("50")
+    )
     approval_threshold_percent: Mapped[int] = mapped_column(
-        Integer, nullable=False, server_default=text("50")
+        Integer, nullable=False, default=50, server_default=text("50")
     )
     allow_member_join_requests: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, server_default=text("true")
+        Boolean, nullable=False, default=True, server_default=text("true")
     )
-    sms_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-    version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    sms_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
     updated_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

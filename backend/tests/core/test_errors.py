@@ -69,9 +69,7 @@ def test_domain_error_can_carry_details_and_headers(client: TestClient) -> None:
 
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "30"
-    assert response.json()["details"] == [
-        {"field": "amount", "issue_key": "errors.field.tooLarge"}
-    ]
+    assert response.json()["details"] == [{"field": "amount", "issue_key": "errors.field.tooLarge"}]
 
 
 def test_validation_error_lists_fields_without_echoing_input(client: TestClient) -> None:

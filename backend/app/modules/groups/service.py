@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import Any
-
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from decimal import Decimal
 from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import AuditService
 from app.core.auth import CurrentUser
@@ -71,9 +71,7 @@ class GroupService:
             version=s.version,
         )
 
-    def _to_group_response(
-        self, g: Group, s: GroupSettings | None = None
-    ) -> GroupResponse:
+    def _to_group_response(self, g: Group, s: GroupSettings | None = None) -> GroupResponse:
         settings_resp = self._to_settings_response(s) if s else None
         return GroupResponse(
             id=g.id,
@@ -101,9 +99,7 @@ class GroupService:
             settings=settings_resp,
         )
 
-    async def create_group(
-        self, user: CurrentUser, req: GroupCreateRequest
-    ) -> GroupResponse:
+    async def create_group(self, user: CurrentUser, req: GroupCreateRequest) -> GroupResponse:
         now = datetime.now(UTC)
 
         # 1. Allocate group_no with row lock
@@ -147,6 +143,19 @@ class GroupService:
         # 3. Insert default settings
         settings = GroupSettings(
             group_id=group.id,
+            penalty_enabled=False,
+            penalty_recurring=False,
+            allow_partial_payments=True,
+            payout_requires_full_collection=True,
+            payout_deduction_type="none",
+            payout_deduction_value=Decimal("0.00"),
+            require_reconciliation_on_close=True,
+            reminder_days=[3, 1, 0],
+            voting_required_for_rule_changes=False,
+            quorum_percent=50,
+            approval_threshold_percent=50,
+            allow_member_join_requests=True,
+            sms_enabled=False,
             version=1,
             updated_by=user.user_id,
             updated_at=now,
@@ -156,9 +165,7 @@ class GroupService:
         # 4. Insert default approval policies (D06 §4)
         for action in _APPROVAL_ACTIONS:
             roles = (
-                ["owner"]
-                if action in ("group_close", "member_remove")
-                else ["owner", "treasurer"]
+                ["owner"] if action in ("group_close", "member_remove") else ["owner", "treasurer"]
             )
             policy = ApprovalPolicy(
                 group_id=group.id,
@@ -200,9 +207,7 @@ class GroupService:
         return self._to_group_response(group, settings)
 
     async def get_group(self, group_id: uuid.UUID) -> GroupResponse:
-        res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+        res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -216,9 +221,7 @@ class GroupService:
     async def update_group(
         self, user: CurrentUser, group_id: uuid.UUID, req: GroupUpdateRequest
     ) -> GroupResponse:
-        res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+        res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -297,9 +300,7 @@ class GroupService:
     async def update_settings(
         self, user: CurrentUser, group_id: uuid.UUID, req: GroupSettingsUpdateRequest
     ) -> GroupSettingsResponse:
-        g_res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+        g_res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = g_res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -332,9 +333,7 @@ class GroupService:
         await self.session.flush()
         return self._to_settings_response(s)
 
-    async def activate_group(
-        self, user: CurrentUser, group_id: uuid.UUID
-    ) -> GroupResponse:
+    async def activate_group(self, user: CurrentUser, group_id: uuid.UUID) -> GroupResponse:
         now = datetime.now(UTC)
         g_res = await self.session.execute(
             select(Group).where(Group.id == group_id).with_for_update()
@@ -369,7 +368,11 @@ class GroupService:
         recipients_by_pos: dict[int, uuid.UUID] = {}
         if group.payout_method == "fixed_rotation":
             for m in active_members:
-                if m.payout_position is None or m.payout_position < 1 or m.payout_position > group.rounds_total:
+                if (
+                    m.payout_position is None
+                    or m.payout_position < 1
+                    or m.payout_position > group.rounds_total
+                ):
                     details.append(
                         ErrorDetail(
                             field="payout_order",
@@ -379,9 +382,7 @@ class GroupService:
                     break
                 recipients_by_pos[m.payout_position] = m.id
         elif group.payout_method == "random_draw":
-            draw_res = await self.session.execute(
-                select(Draw).where(Draw.group_id == group_id)
-            )
+            draw_res = await self.session.execute(select(Draw).where(Draw.group_id == group_id))
             draw = draw_res.scalar_one_or_none()
             if draw is None:
                 details.append(
@@ -498,12 +499,8 @@ class GroupService:
         await self.session.flush()
         return self._to_group_response(group, settings)
 
-    async def suspend_group(
-        self, user: CurrentUser, group_id: uuid.UUID
-    ) -> GroupResponse:
-        res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+    async def suspend_group(self, user: CurrentUser, group_id: uuid.UUID) -> GroupResponse:
+        res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -528,12 +525,8 @@ class GroupService:
         )
         return self._to_group_response(group, s.scalar_one_or_none())
 
-    async def resume_group(
-        self, user: CurrentUser, group_id: uuid.UUID
-    ) -> GroupResponse:
-        res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+    async def resume_group(self, user: CurrentUser, group_id: uuid.UUID) -> GroupResponse:
+        res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -558,12 +551,8 @@ class GroupService:
         )
         return self._to_group_response(group, s.scalar_one_or_none())
 
-    async def archive_group(
-        self, user: CurrentUser, group_id: uuid.UUID
-    ) -> GroupResponse:
-        res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+    async def archive_group(self, user: CurrentUser, group_id: uuid.UUID) -> GroupResponse:
+        res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
@@ -589,9 +578,7 @@ class GroupService:
         )
         return self._to_group_response(group, s.scalar_one_or_none())
 
-    async def get_approval_policies(
-        self, group_id: uuid.UUID
-    ) -> ApprovalPoliciesResponse:
+    async def get_approval_policies(self, group_id: uuid.UUID) -> ApprovalPoliciesResponse:
         res = await self.session.execute(
             select(ApprovalPolicy).where(ApprovalPolicy.group_id == group_id)
         )
@@ -613,9 +600,7 @@ class GroupService:
         group_id: uuid.UUID,
         req: ApprovalPoliciesUpdateRequest,
     ) -> ApprovalPoliciesResponse:
-        g_res = await self.session.execute(
-            select(Group).where(Group.id == group_id)
-        )
+        g_res = await self.session.execute(select(Group).where(Group.id == group_id))
         group = g_res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
