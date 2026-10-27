@@ -103,13 +103,13 @@ class CurrentUser:
         self,
         *,
         user_id: uuid.UUID,
-        email: str | None,
-        phone: str | None,
-        display_name: str,
-        language: str,
-        calendar: str,
-        is_platform_admin: bool,
-        disabled_at: datetime | None,
+        email: str | None = None,
+        phone: str | None = None,
+        display_name: str = "User",
+        language: str = "en",
+        calendar: str = "gregorian",
+        is_platform_admin: bool = False,
+        disabled_at: datetime | None = None,
     ) -> None:
         self.user_id = user_id
         self.email = email

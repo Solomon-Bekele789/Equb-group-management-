@@ -11,8 +11,10 @@ from app.core.errors import REQUEST_ID_HEADER, register_exception_handlers
 from app.core.request_id import RequestIdMiddleware
 from app.modules.audit import router as audit
 from app.modules.auth_users import router as auth_users
+from app.modules.dashboard import router as dashboard
 from app.modules.groups import router as groups
 from app.modules.memberships import router as memberships
+from app.modules.rounds import router as rounds
 
 API_PREFIX = "/api/v1"
 
@@ -53,6 +55,8 @@ def create_app() -> FastAPI:
     app.include_router(groups, prefix=API_PREFIX)
     app.include_router(memberships, prefix=API_PREFIX)
     app.include_router(audit, prefix=API_PREFIX)
+    app.include_router(rounds, prefix=API_PREFIX)
+    app.include_router(dashboard, prefix=API_PREFIX)
     # Hosting platforms check /health and /ready at the root (D09 §2.1);
     # hidden from the API docs.
     app.add_api_route(

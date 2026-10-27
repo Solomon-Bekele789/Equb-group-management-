@@ -9,6 +9,7 @@ Rules:
 
 import re
 from collections.abc import Sequence
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Annotated, Any
 
@@ -115,3 +116,37 @@ Money = Annotated[
 ]
 
 PositiveMoney = Annotated[Money, AfterValidator(_must_be_positive)]
+
+
+def derive_payment_state(
+    status: str,
+    verified_amount: Decimal,
+    base_amount: Decimal,
+    penalty_amount: Decimal,
+    due_on: date,
+    grace_ends_on: date,
+    today: date,
+) -> str:
+    """Derive obligation payment state (D06 §2).
+
+    Rules:
+    - 'cancelled' if obligation status is cancelled.
+    - 'paid' if verified_amount >= base_amount + penalty_amount.
+    - 'partial' if verified_amount > 0 and today <= due_on.
+    - 'pending' if verified_amount == 0 and today <= due_on.
+    - 'late' if today > due_on and today <= grace_ends_on.
+    - 'overdue' if today > grace_ends_on.
+    """
+    if status == "cancelled":
+        return "cancelled"
+    if verified_amount >= (base_amount + penalty_amount):
+        return "paid"
+    if verified_amount > Decimal("0.00") and today <= due_on:
+        return "partial"
+    if verified_amount == Decimal("0.00") and today <= due_on:
+        return "pending"
+    if today > due_on and today <= grace_ends_on:
+        return "late"
+    if today > grace_ends_on:
+        return "overdue"
+    return "pending"

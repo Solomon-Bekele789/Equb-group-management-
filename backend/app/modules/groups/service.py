@@ -1,7 +1,10 @@
-"""Service layer for Groups and Settings module B03 (D03 B03, D06 §4)."""
+"""Service layer for Groups and Settings module B03 & B05 (D03 B03, B05, D06 §4)."""
 
 from __future__ import annotations
 
+import hashlib
+import json
+import secrets
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -23,11 +26,15 @@ from app.modules.groups.schemas import (
     ApprovalPoliciesResponse,
     ApprovalPoliciesUpdateRequest,
     ApprovalPolicyItem,
+    DrawResponse,
     GroupCreateRequest,
     GroupResponse,
     GroupSettingsResponse,
     GroupSettingsUpdateRequest,
     GroupUpdateRequest,
+    PayoutOrderItem,
+    PayoutOrderResponse,
+    PayoutOrderUpdateRequest,
 )
 
 _APPROVAL_ACTIONS = [
@@ -624,3 +631,214 @@ class GroupService:
 
         await self.session.flush()
         return await self.get_approval_policies(group_id)
+
+    # --- Payout Order and Draws (D03 B05) ---
+
+    async def _get_group(self, group_id: uuid.UUID) -> Group:
+        res = await self.session.execute(select(Group).where(Group.id == group_id))
+        group = res.scalar_one_or_none()
+        if group is None:
+            raise AppError(ErrorCode.NOT_FOUND)
+        return group
+
+    async def get_payout_order(
+        self, group_id: uuid.UUID, caller_membership: Membership
+    ) -> PayoutOrderResponse:
+        group = await self._get_group(group_id)
+        members_res = await self.session.execute(
+            select(Membership)
+            .where(Membership.group_id == group_id, Membership.status == "active")
+            .order_by(Membership.payout_position.asc().nulls_last(), Membership.member_no.asc())
+        )
+        members = members_res.scalars().all()
+
+        is_officer = caller_membership.role in ("owner", "treasurer", "secretary", "auditor")
+        order_items = []
+        for m in members:
+            phone = m.phone
+            if phone and not is_officer and m.user_id != caller_membership.user_id:
+                phone = f"{phone[:4]}***{phone[-2:]}" if len(phone) >= 6 else "***"
+            order_items.append(
+                PayoutOrderItem(
+                    membership_id=m.id,
+                    member_no=m.member_no,
+                    display_name=m.display_name,
+                    phone=phone,
+                    payout_position=m.payout_position,
+                )
+            )
+
+        is_complete = (
+            len(members) == group.rounds_total
+            and all(m.payout_position is not None for m in members)
+            and sorted(m.payout_position for m in members if m.payout_position is not None)
+            == list(range(1, group.rounds_total + 1))
+        )
+
+        return PayoutOrderResponse(
+            group_id=group.id,
+            payout_method=group.payout_method,
+            is_complete=is_complete,
+            order=order_items,
+        )
+
+    async def set_payout_order(
+        self, group_id: uuid.UUID, user: CurrentUser, req: PayoutOrderUpdateRequest
+    ) -> PayoutOrderResponse:
+        group = await self._get_group(group_id)
+        if group.status != "draft":
+            raise AppError(
+                ErrorCode.INVALID_STATE_TRANSITION,
+                message="Payout order can only be set while the group is in draft status.",
+            )
+        if group.payout_method != "fixed_rotation":
+            raise AppError(
+                ErrorCode.RULE_VIOLATION,
+                message="Group payout method is not fixed_rotation.",
+            )
+
+        members_res = await self.session.execute(
+            select(Membership).where(Membership.group_id == group_id, Membership.status == "active")
+        )
+        active_members = {m.id: m for m in members_res.scalars().all()}
+
+        if len(req.member_ids) != group.rounds_total or len(req.member_ids) != len(active_members):
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                message=(
+                    f"Payout order list must contain exactly {group.rounds_total} active members."
+                ),
+            )
+
+        seen_ids = set()
+        for m_id in req.member_ids:
+            if m_id not in active_members:
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    message=f"Member {m_id} is not an active member of this group.",
+                )
+            if m_id in seen_ids:
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    message=f"Duplicate member {m_id} in payout order.",
+                )
+            seen_ids.add(m_id)
+
+        for pos, m_id in enumerate(req.member_ids, start=1):
+            active_members[m_id].payout_position = pos
+
+        if self.audit:
+            await self.audit.log(
+                action="payout_order.set",
+                entity_type="group",
+                entity_id=group.id,
+                group_id=group.id,
+                actor_user_id=user.user_id,
+                actor_role="owner",
+                after={"order": [str(mid) for mid in req.member_ids]},
+            )
+
+        await self.session.flush()
+
+        caller_m_res = await self.session.execute(
+            select(Membership).where(
+                Membership.group_id == group_id, Membership.user_id == user.user_id
+            )
+        )
+        caller_m = caller_m_res.scalar_one()
+        return await self.get_payout_order(group_id, caller_m)
+
+    async def execute_draw(self, group_id: uuid.UUID, user: CurrentUser) -> DrawResponse:
+        group = await self._get_group(group_id)
+        if group.status != "draft":
+            raise AppError(
+                ErrorCode.INVALID_STATE_TRANSITION,
+                message="Draw can only be executed while the group is in draft status.",
+            )
+        if group.payout_method != "random_draw":
+            raise AppError(
+                ErrorCode.RULE_VIOLATION,
+                message="Group payout method is not random_draw.",
+            )
+
+        existing_draw_res = await self.session.execute(
+            select(Draw).where(Draw.group_id == group_id)
+        )
+        if existing_draw_res.scalar_one_or_none() is not None:
+            raise AppError(
+                ErrorCode.DRAW_ALREADY_DONE,
+                message="A draw has already been executed for this group.",
+            )
+
+        members_res = await self.session.execute(
+            select(Membership).where(Membership.group_id == group_id, Membership.status == "active")
+        )
+        active_members = list(members_res.scalars().all())
+        if len(active_members) != group.rounds_total:
+            raise AppError(
+                ErrorCode.RULE_VIOLATION,
+                message=(
+                    f"Group must have exactly {group.rounds_total} active members to execute draw."
+                ),
+            )
+
+        rng = secrets.SystemRandom()
+        shuffled_members = list(active_members)
+        rng.shuffle(shuffled_members)
+
+        ordered_ids = [str(m.id) for m in shuffled_members]
+        canonical_json = json.dumps(ordered_ids, separators=(",", ":"))
+        result_hash = hashlib.sha256(canonical_json.encode("utf-8")).hexdigest()
+
+        now = datetime.now(UTC)
+        draw = Draw(
+            id=uuid.uuid4(),
+            group_id=group.id,
+            executed_by=user.user_id,
+            executed_at=now,
+            result={"order": ordered_ids},
+            result_hash=result_hash,
+            created_at=now,
+        )
+        self.session.add(draw)
+
+        for pos, m in enumerate(shuffled_members, start=1):
+            m.payout_position = pos
+
+        if self.audit:
+            await self.audit.log(
+                action="draw.executed",
+                entity_type="draw",
+                entity_id=draw.id,
+                group_id=group.id,
+                actor_user_id=user.user_id,
+                actor_role="owner",
+                after={"draw_id": str(draw.id), "result_hash": result_hash},
+            )
+
+        await self.session.flush()
+
+        return DrawResponse(
+            id=draw.id,
+            group_id=draw.group_id,
+            executed_by=draw.executed_by,
+            executed_at=draw.executed_at,
+            result=draw.result,
+            result_hash=draw.result_hash,
+            created_at=draw.created_at,
+        )
+
+    async def get_draw(self, group_id: uuid.UUID) -> DrawResponse:
+        res = await self.session.execute(select(Draw).where(Draw.group_id == group_id))
+        draw = res.scalar_one_or_none()
+        if draw is None:
+            raise AppError(ErrorCode.NOT_FOUND, message="No draw found for this group.")
+        return DrawResponse(
+            id=draw.id,
+            group_id=draw.group_id,
+            executed_by=draw.executed_by,
+            executed_at=draw.executed_at,
+            result=draw.result,
+            result_hash=draw.result_hash,
+            created_at=draw.created_at,
+        )

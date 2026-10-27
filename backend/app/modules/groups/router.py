@@ -15,11 +15,14 @@ from app.core.database import DbSession
 from app.modules.groups.schemas import (
     ApprovalPoliciesResponse,
     ApprovalPoliciesUpdateRequest,
+    DrawResponse,
     GroupCreateRequest,
     GroupResponse,
     GroupSettingsResponse,
     GroupSettingsUpdateRequest,
     GroupUpdateRequest,
+    PayoutOrderResponse,
+    PayoutOrderUpdateRequest,
 )
 from app.modules.groups.service import GroupService
 
@@ -181,3 +184,52 @@ async def update_approval_policies(
     """Update approval policies (Owner only, in draft)."""
     await _require_owner(id, user, session)
     return await service.update_approval_policies(user, id, req)
+
+
+@router.get("/{id}/payout-order", response_model=PayoutOrderResponse)
+async def get_payout_order(
+    id: uuid.UUID,
+    user: AuthUser,
+    service: Annotated[GroupService, Depends(get_group_service)],
+    session: DbSession,
+) -> PayoutOrderResponse:
+    """Get the payout rotation order of members."""
+    membership = await _require_group_reader(id, user, session)
+    return await service.get_payout_order(id, membership)
+
+
+@router.put("/{id}/payout-order", response_model=PayoutOrderResponse)
+async def set_payout_order(
+    id: uuid.UUID,
+    user: AuthUser,
+    req: PayoutOrderUpdateRequest,
+    service: Annotated[GroupService, Depends(get_group_service)],
+    session: DbSession,
+) -> PayoutOrderResponse:
+    """Set the fixed rotation payout order (Owner only, in draft)."""
+    await _require_owner(id, user, session)
+    return await service.set_payout_order(id, user, req)
+
+
+@router.post("/{id}/draw", response_model=DrawResponse)
+async def execute_draw(
+    id: uuid.UUID,
+    user: AuthUser,
+    service: Annotated[GroupService, Depends(get_group_service)],
+    session: DbSession,
+) -> DrawResponse:
+    """Execute random draw for payout order (Owner only, in draft)."""
+    await _require_owner(id, user, session)
+    return await service.execute_draw(id, user)
+
+
+@router.get("/{id}/draw", response_model=DrawResponse)
+async def get_draw(
+    id: uuid.UUID,
+    user: AuthUser,
+    service: Annotated[GroupService, Depends(get_group_service)],
+    session: DbSession,
+) -> DrawResponse:
+    """Get the executed draw result."""
+    await _require_group_reader(id, user, session)
+    return await service.get_draw(id)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -130,3 +130,32 @@ class GroupResponse(ApiModel):
     version: int
     created_at: datetime
     settings: GroupSettingsResponse | None = None
+
+
+class PayoutOrderItem(ApiModel):
+    membership_id: uuid.UUID
+    member_no: int
+    display_name: str
+    phone: str | None = None
+    payout_position: int | None = None
+
+
+class PayoutOrderResponse(ApiModel):
+    group_id: uuid.UUID
+    payout_method: PayoutMethod
+    is_complete: bool
+    order: list[PayoutOrderItem]
+
+
+class PayoutOrderUpdateRequest(ApiModel):
+    member_ids: list[uuid.UUID]
+
+
+class DrawResponse(ApiModel):
+    id: uuid.UUID
+    group_id: uuid.UUID
+    executed_by: uuid.UUID
+    executed_at: datetime
+    result: dict[str, Any]
+    result_hash: str
+    created_at: datetime

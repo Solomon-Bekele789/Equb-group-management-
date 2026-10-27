@@ -12,7 +12,7 @@ from app.models.group import Group, GroupCounter, GroupSettings, GroupSettingsHi
 from app.models.idempotency import IdempotencyKey
 from app.models.membership import Invitation, JoinRequest, Membership
 from app.models.platform import AppConfig, FeatureFlag
-from app.models.round import Round
+from app.models.round import Obligation, Round
 from app.models.user import DeviceToken, NotificationPreference, User
 
 __all__ = [
@@ -32,6 +32,7 @@ __all__ = [
     "JoinRequest",
     "Membership",
     "NotificationPreference",
+    "Obligation",
     "Round",
     "User",
 ]
