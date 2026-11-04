@@ -26,9 +26,7 @@ def _get_service(session: DbSession, request: Request) -> LedgerService:
     return LedgerService(session, AuditService(session, request))
 
 
-async def _get_member_ctx(
-    group_id: uuid.UUID, user: AuthUser, session: DbSession
-) -> MemberContext:
+async def _get_member_ctx(group_id: uuid.UUID, user: AuthUser, session: DbSession) -> MemberContext:
     return await require_member(group_id, user, session)
 
 

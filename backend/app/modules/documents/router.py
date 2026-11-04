@@ -37,8 +37,8 @@ async def upload_document(
     user: AuthUser,
     session: DbSession,
     service: Annotated[DocumentService, Depends(_get_service)],
-    file: UploadFile = File(...),
-    kind: str = Form(...),
+    file: Annotated[UploadFile, File(...)],
+    kind: Annotated[str, Form(...)],
 ) -> DocumentResponse:
     """Upload a document (evidence, minutes, agreement, avatar)."""
     ctx = await require_member(id, user, session)
@@ -85,13 +85,15 @@ async def get_document(
     session: DbSession,
     service: Annotated[DocumentService, Depends(_get_service)],
 ) -> DocumentResponse:
-    from app.models.document import Document
     from sqlalchemy import select
+
+    from app.models.document import Document
 
     res = await session.execute(select(Document).where(Document.id == id))
     doc = res.scalar_one_or_none()
     if doc is None:
         from app.core.errors import AppError, ErrorCode
+
         raise AppError(ErrorCode.NOT_FOUND)
     if doc.group_id:
         ctx = await require_member(doc.group_id, user, session)
@@ -113,13 +115,15 @@ async def get_document_url(
     session: DbSession,
     service: Annotated[DocumentService, Depends(_get_service)],
 ) -> DocumentUrlResponse:
-    from app.models.document import Document
     from sqlalchemy import select
+
+    from app.models.document import Document
 
     res = await session.execute(select(Document).where(Document.id == id))
     doc = res.scalar_one_or_none()
     if doc is None:
         from app.core.errors import AppError, ErrorCode
+
         raise AppError(ErrorCode.NOT_FOUND)
     ctx = await require_member(doc.group_id or id, user, session)
     return await service.get_signed_url(id, user, ctx)
@@ -137,13 +141,15 @@ async def delete_document(
     session: DbSession,
     service: Annotated[DocumentService, Depends(_get_service)],
 ) -> None:
-    from app.models.document import Document
     from sqlalchemy import select
+
+    from app.models.document import Document
 
     res = await session.execute(select(Document).where(Document.id == id))
     doc = res.scalar_one_or_none()
     if doc is None:
         from app.core.errors import AppError, ErrorCode
+
         raise AppError(ErrorCode.NOT_FOUND)
     ctx = await require_member(doc.group_id or id, user, session)
     await service.delete_document(id, user, ctx)

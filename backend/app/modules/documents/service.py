@@ -10,7 +10,6 @@ import hashlib
 import uuid
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
-from typing import Protocol
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -156,6 +155,7 @@ class DocumentService:
             size_bytes=len(data),
             sha256=sha256,
             uploaded_by=user.user_id,
+            created_at=datetime.now(UTC),
         )
         self.session.add(doc)
         await self.session.flush()
@@ -186,12 +186,8 @@ class DocumentService:
         url = await self.storage.signed_url(doc.storage_path, expires_in=60)
         return DocumentUrlResponse(url=url, expires_in_seconds=60)
 
-    async def list_documents(
-        self, group_id: uuid.UUID, kind: str | None = None
-    ) -> list[Document]:
-        q = select(Document).where(
-            Document.group_id == group_id, Document.deleted_at.is_(None)
-        )
+    async def list_documents(self, group_id: uuid.UUID, kind: str | None = None) -> list[Document]:
+        q = select(Document).where(Document.group_id == group_id, Document.deleted_at.is_(None))
         if kind:
             q = q.where(Document.kind == kind)
         q = q.order_by(Document.created_at.desc())
@@ -247,9 +243,7 @@ class DocumentService:
         self, document_id: uuid.UUID, entity_type: str, entity_id: uuid.UUID
     ) -> None:
         """Create a document_links row."""
-        link = DocumentLink(
-            document_id=document_id, entity_type=entity_type, entity_id=entity_id
-        )
+        link = DocumentLink(document_id=document_id, entity_type=entity_type, entity_id=entity_id)
         self.session.add(link)
         await self.session.flush()
 

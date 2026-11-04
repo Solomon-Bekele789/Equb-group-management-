@@ -12,8 +12,11 @@ from app.core.request_id import RequestIdMiddleware
 from app.modules.audit import router as audit
 from app.modules.auth_users import router as auth_users
 from app.modules.dashboard import router as dashboard
+from app.modules.documents import router as documents
 from app.modules.groups import router as groups
+from app.modules.ledger import router as ledger
 from app.modules.memberships import router as memberships
+from app.modules.payments import router as payments
 from app.modules.rounds import router as rounds
 
 API_PREFIX = "/api/v1"
@@ -57,6 +60,9 @@ def create_app() -> FastAPI:
     app.include_router(audit, prefix=API_PREFIX)
     app.include_router(rounds, prefix=API_PREFIX)
     app.include_router(dashboard, prefix=API_PREFIX)
+    app.include_router(payments, prefix=API_PREFIX)
+    app.include_router(documents, prefix=API_PREFIX)
+    app.include_router(ledger, prefix=API_PREFIX)
     # Hosting platforms check /health and /ready at the root (D09 §2.1);
     # hidden from the API docs.
     app.add_api_route(

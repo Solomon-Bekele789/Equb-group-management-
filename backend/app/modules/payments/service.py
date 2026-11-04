@@ -105,9 +105,7 @@ class PaymentService:
     async def _allocate_receipt_no(self, group_id: uuid.UUID, group_no: str) -> str:
         """Lock receipt_counters, increment, return formatted receipt number."""
         counter_res = await self.session.execute(
-            select(ReceiptCounter)
-            .where(ReceiptCounter.group_id == group_id)
-            .with_for_update()
+            select(ReceiptCounter).where(ReceiptCounter.group_id == group_id).with_for_update()
         )
         counter = counter_res.scalar_one_or_none()
         if counter is None:
@@ -115,9 +113,7 @@ class PaymentService:
             self.session.add(counter)
             await self.session.flush()
             counter_res = await self.session.execute(
-                select(ReceiptCounter)
-                .where(ReceiptCounter.group_id == group_id)
-                .with_for_update()
+                select(ReceiptCounter).where(ReceiptCounter.group_id == group_id).with_for_update()
             )
             counter = counter_res.scalar_one()
 
@@ -203,10 +199,15 @@ class PaymentService:
                 raise AppError(ErrorCode.DUPLICATE_PAYMENT_REFERENCE)
 
         payment = Payment(
+            id=uuid.uuid4(),
+            created_at=datetime.now(UTC),
             group_id=ob.group_id,
             obligation_id=obligation_id,
             membership_id=target_membership_id,
             amount=req.amount,
+            principal_amount=Decimal("0.00"),
+            penalty_amount=Decimal("0.00"),
+            version=1,
             method=req.method,
             paid_on=req.paid_on,
             reference=req.reference,
@@ -369,7 +370,7 @@ class PaymentService:
         ledger_svc = LedgerService(self.session)
 
         # Contribution entry
-        contribution_entry = await ledger_svc.post(
+        await ledger_svc.post(
             PostLedgerParams(
                 group_id=ob.group_id,
                 entry_type="contribution",
@@ -405,6 +406,8 @@ class PaymentService:
         # Receipt
         receipt_no = await self._allocate_receipt_no(ob.group_id, group.group_no)
         receipt = Receipt(
+            id=uuid.uuid4(),
+            issued_at=datetime.now(UTC),
             group_id=ob.group_id,
             payment_id=p.id,
             receipt_no=receipt_no,
@@ -511,7 +514,7 @@ class PaymentService:
         ob.version += 1
 
         # Write reversal ledger entries (equal and opposite)
-        group = await self._get_group(ob.group_id)
+        await self._get_group(ob.group_id)
         ledger_svc = LedgerService(self.session)
 
         principal = p.principal_amount if p.principal_amount > Decimal("0") else p.amount
@@ -605,9 +608,7 @@ class PaymentService:
             if doc is None:
                 raise AppError(ErrorCode.NOT_FOUND, message=f"Document {doc_id} not found.")
 
-            link = DocumentLink(
-                document_id=doc_id, entity_type="payment", entity_id=payment_id
-            )
+            link = DocumentLink(document_id=doc_id, entity_type="payment", entity_id=payment_id)
             self.session.add(link)
 
         await self.session.flush()
@@ -661,9 +662,7 @@ class PaymentService:
         if p.group_id != ctx.group_id:
             raise AppError(ErrorCode.NOT_FOUND)
 
-        res = await self.session.execute(
-            select(Receipt).where(Receipt.payment_id == payment_id)
-        )
+        res = await self.session.execute(select(Receipt).where(Receipt.payment_id == payment_id))
         receipt = res.scalar_one_or_none()
         if receipt is None:
             raise AppError(ErrorCode.NOT_FOUND, message="No receipt for this payment.")

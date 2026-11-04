@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import AuditService
@@ -37,7 +37,7 @@ class PostLedgerParams:
 
     group_id: uuid.UUID
     entry_type: str  # ledger_type enum value
-    direction: str   # 'in' | 'out'
+    direction: str  # 'in' | 'out'
     amount: Decimal
     method: str
     occurred_on: date
@@ -81,9 +81,7 @@ class LedgerService:
         """
         # Lock the counter row
         counter_res = await self.session.execute(
-            select(LedgerCounter)
-            .where(LedgerCounter.group_id == params.group_id)
-            .with_for_update()
+            select(LedgerCounter).where(LedgerCounter.group_id == params.group_id).with_for_update()
         )
         counter = counter_res.scalar_one_or_none()
         if counter is None:
@@ -118,6 +116,8 @@ class LedgerService:
         entry_hash = _compute_hash(counter.last_hash, entry_fields)
 
         entry = LedgerEntry(
+            id=uuid.uuid4(),
+            created_at=datetime.now(UTC),
             group_id=params.group_id,
             entry_no=next_no,
             type=params.entry_type,
@@ -174,7 +174,6 @@ class LedgerService:
             )
 
         # Ensure group exists and is active
-        from app.models.group import Group
 
         grp_res = await self.session.execute(select(Group).where(Group.id == group_id))
         grp = grp_res.scalar_one_or_none()
@@ -243,9 +242,7 @@ class LedgerService:
         return list(res.scalars().all())
 
     async def get_entry(self, entry_id: uuid.UUID) -> LedgerEntry:
-        res = await self.session.execute(
-            select(LedgerEntry).where(LedgerEntry.id == entry_id)
-        )
+        res = await self.session.execute(select(LedgerEntry).where(LedgerEntry.id == entry_id))
         entry = res.scalar_one_or_none()
         if entry is None:
             raise AppError(ErrorCode.NOT_FOUND, message="Ledger entry not found.")
@@ -268,7 +265,6 @@ class LedgerService:
 
         total_in = sum(e.amount for e in entries if e.direction == "in")
         total_out = sum(e.amount for e in entries if e.direction == "out")
-        balance = total_in - total_out
 
         # Opening balance is the sum of all 'in' entries before from_date
         opening_balance = Decimal("0.00")

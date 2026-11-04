@@ -80,3 +80,16 @@ class ReceiptResponse(BaseModel):
     receipt_no: str
     issued_at: datetime
     issued_by: uuid.UUID
+
+
+class PaymentVerifyResponse(BaseModel):
+    """Response returned upon successful payment verification."""
+
+    payment: PaymentResponse
+    receipt: ReceiptResponse
+
+
+class LinkDocumentsRequest(BaseModel):
+    """POST /payments/{id}/documents request body."""
+
+    document_ids: list[uuid.UUID] = Field(min_length=1, max_length=5)
