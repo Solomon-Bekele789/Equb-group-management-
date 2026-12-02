@@ -48,14 +48,14 @@ def generate_dart(tokens: dict) -> str:
         "import 'package:flutter/material.dart';",
         "",
         "class AppColorTokens {",
+        "  const AppColorTokens({",
     ]
-    for name in tokens["colors"]["light"]:
-        lines.append(f"  final Color {name};")
-    lines.append("")
-    lines.append("  const AppColorTokens({")
     for name in tokens["colors"]["light"]:
         lines.append(f"    required this.{name},")
     lines.append("  });")
+    lines.append("")
+    for name in tokens["colors"]["light"]:
+        lines.append(f"  final Color {name};")
     lines.append("")
     for mode in ("light", "dark"):
         lines.append(f"  static const {mode} = AppColorTokens(")

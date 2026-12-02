@@ -1,10 +1,9 @@
+import 'package:equb_app/core/api/api_client.dart';
+import 'package:equb_app/core/auth/auth_service.dart';
+import 'package:equb_app/core/cache/app_database.dart';
+import 'package:equb_app/core/sync/sync_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../core/api/api_client.dart';
-import '../core/auth/auth_service.dart';
-import '../core/cache/app_database.dart';
-import '../core/sync/sync_service.dart';
 
 class AuthState {
   const AuthState({

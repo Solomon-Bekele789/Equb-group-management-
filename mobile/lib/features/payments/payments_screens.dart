@@ -1,14 +1,13 @@
 import 'dart:typed_data';
 
+import 'package:equb_app/app/providers.dart';
+import 'package:equb_app/core/l10n/app_localizations.dart';
+import 'package:equb_app/core/security/screenshot_guard.dart';
+import 'package:equb_app/core/widgets/shared_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-
-import '../../app/providers.dart';
-import '../../core/l10n/app_localizations.dart';
-import '../../core/security/screenshot_guard.dart';
-import '../../core/widgets/shared_widgets.dart';
 
 class SubmitPaymentScreen extends ConsumerStatefulWidget {
   const SubmitPaymentScreen({
@@ -110,7 +109,7 @@ class _SubmitPaymentScreenState extends ConsumerState<SubmitPaymentScreen> {
             MoneyInput(controller: _amountCtrl, label: 'Amount'),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _method,
+              initialValue: _method,
               decoration: const InputDecoration(labelText: 'Method'),
               items: const [
                 DropdownMenuItem(value: 'cash', child: Text('Cash')),

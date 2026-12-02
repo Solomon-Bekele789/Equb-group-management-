@@ -1,7 +1,6 @@
+import 'package:equb_app/core/widgets/shared_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../core/widgets/shared_widgets.dart';
 
 class MemberListScreen extends StatelessWidget {
   const MemberListScreen({required this.groupId, super.key});

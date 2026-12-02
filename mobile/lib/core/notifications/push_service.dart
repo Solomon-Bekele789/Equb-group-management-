@@ -1,7 +1,6 @@
+import 'package:equb_app/core/api/api_client.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-
-import '../api/api_client.dart';
 
 class PushChannelSpec {
   const PushChannelSpec({

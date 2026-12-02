@@ -1,8 +1,7 @@
+import 'package:equb_app/core/cache/app_database.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-
-import '../cache/app_database.dart';
 
 class AuthService {
   AuthService({
@@ -24,10 +23,8 @@ class AuthService {
 
   String? get currentAccessToken => _cachedToken;
 
-  Future<String?> loadAccessToken() async {
-    _cachedToken ??= await _secureStorage.read(key: _tokenKey);
-    return _cachedToken;
-  }
+  Future<String?> loadAccessToken() async =>
+      _cachedToken ??= await _secureStorage.read(key: _tokenKey);
 
   Future<void> saveAccessToken(String token) async {
     _cachedToken = token;
@@ -73,7 +70,6 @@ class AuthService {
     try {
       final ok = await _localAuth.authenticate(
         localizedReason: 'Unlock your Equb account',
-        options: const AuthenticationOptions(),
       );
       if (ok) {
         _biometricFailures = 0;

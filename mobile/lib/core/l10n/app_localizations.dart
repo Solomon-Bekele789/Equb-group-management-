@@ -14,7 +14,7 @@ class AppLocalizations {
   static AppLocalizations? maybeOf(BuildContext context) =>
       Localizations.of<AppLocalizations>(context, AppLocalizations);
 
-  static AppLocalizations of(BuildContext context) {
+  factory AppLocalizations.of(BuildContext context) {
     final res = maybeOf(context);
     if (res == null) {
       return AppLocalizations(const Locale('en'), _fallbackEn);

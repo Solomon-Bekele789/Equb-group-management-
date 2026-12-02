@@ -2,22 +2,6 @@
 import 'package:flutter/material.dart';
 
 class AppColorTokens {
-  final Color primary;
-  final Color onPrimary;
-  final Color primaryContainer;
-  final Color accent;
-  final Color onAccent;
-  final Color bg;
-  final Color surface;
-  final Color surfaceAlt;
-  final Color border;
-  final Color text;
-  final Color textMuted;
-  final Color success;
-  final Color warning;
-  final Color danger;
-  final Color info;
-
   const AppColorTokens({
     required this.primary,
     required this.onPrimary,
@@ -35,6 +19,22 @@ class AppColorTokens {
     required this.danger,
     required this.info,
   });
+
+  final Color primary;
+  final Color onPrimary;
+  final Color primaryContainer;
+  final Color accent;
+  final Color onAccent;
+  final Color bg;
+  final Color surface;
+  final Color surfaceAlt;
+  final Color border;
+  final Color text;
+  final Color textMuted;
+  final Color success;
+  final Color warning;
+  final Color danger;
+  final Color info;
 
   static const light = AppColorTokens(
     primary: Color(0xFF0F6B4F),

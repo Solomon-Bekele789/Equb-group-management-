@@ -1,9 +1,8 @@
+import 'package:equb_app/app/providers.dart';
+import 'package:equb_app/core/widgets/shared_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../app/providers.dart';
-import '../../core/widgets/shared_widgets.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});

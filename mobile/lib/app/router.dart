@@ -1,21 +1,20 @@
+import 'package:equb_app/app/providers.dart';
+import 'package:equb_app/core/l10n/app_localizations.dart';
+import 'package:equb_app/core/widgets/shared_widgets.dart';
+import 'package:equb_app/features/auth/auth_screens.dart';
+import 'package:equb_app/features/communication/communication_screens.dart';
+import 'package:equb_app/features/dashboard/dashboard_screen.dart';
+import 'package:equb_app/features/groups/groups_screens.dart';
+import 'package:equb_app/features/members/members_screens.dart';
+import 'package:equb_app/features/notifications/notifications_search_screens.dart';
+import 'package:equb_app/features/payments/payments_screens.dart';
+import 'package:equb_app/features/profile/profile_screens.dart';
+import 'package:equb_app/features/reports/reports_screens.dart';
+import 'package:equb_app/features/rounds/rounds_screens.dart';
+import 'package:equb_app/features/treasury/treasury_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../core/l10n/app_localizations.dart';
-import '../core/widgets/shared_widgets.dart';
-import '../features/auth/auth_screens.dart';
-import '../features/communication/communication_screens.dart';
-import '../features/dashboard/dashboard_screen.dart';
-import '../features/groups/groups_screens.dart';
-import '../features/members/members_screens.dart';
-import '../features/notifications/notifications_search_screens.dart';
-import '../features/payments/payments_screens.dart';
-import '../features/profile/profile_screens.dart';
-import '../features/reports/reports_screens.dart';
-import '../features/rounds/rounds_screens.dart';
-import '../features/treasury/treasury_screens.dart';
-import 'providers.dart';
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);

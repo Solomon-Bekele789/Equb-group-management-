@@ -1,9 +1,8 @@
+import 'package:equb_app/app/providers.dart';
+import 'package:equb_app/core/l10n/app_localizations.dart';
+import 'package:equb_app/core/widgets/shared_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../app/providers.dart';
-import '../../core/l10n/app_localizations.dart';
-import '../../core/widgets/shared_widgets.dart';
 
 class NotificationListScreen extends ConsumerWidget {
   const NotificationListScreen({super.key});

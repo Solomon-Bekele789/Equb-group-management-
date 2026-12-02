@@ -11,7 +11,7 @@ void main() {
           body: Column(
             children: [
               OfflineBanner(isOffline: true, pendingCount: 2),
-              MoneyText('1250.50', currency: 'ETB', locale: 'en'),
+              MoneyText('1250.50'),
               RoleGuard(
                 allowedRoles: {'owner'},
                 currentRole: 'member',

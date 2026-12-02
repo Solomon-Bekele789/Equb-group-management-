@@ -1,6 +1,5 @@
+import 'package:equb_app/core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
-
-import 'app_tokens.dart';
 
 class AppTheme {
   const AppTheme._();

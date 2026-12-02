@@ -1,7 +1,6 @@
+import 'package:equb_app/core/api/api_client.dart';
+import 'package:equb_app/core/cache/app_database.dart';
 import 'package:uuid/uuid.dart';
-
-import '../api/api_client.dart';
-import '../cache/app_database.dart';
 
 class SyncSummary {
   const SyncSummary({
