@@ -6,14 +6,6 @@ import 'package:flutter/services.dart';
 class AppLocalizations {
   AppLocalizations(this.locale, this._strings);
 
-  final Locale locale;
-  final Map<String, String> _strings;
-
-  static const List<Locale> supportedLocales = [Locale('en'), Locale('am')];
-
-  static AppLocalizations? maybeOf(BuildContext context) =>
-      Localizations.of<AppLocalizations>(context, AppLocalizations);
-
   factory AppLocalizations.of(BuildContext context) {
     final res = maybeOf(context);
     if (res == null) {
@@ -21,6 +13,14 @@ class AppLocalizations {
     }
     return res;
   }
+
+  final Locale locale;
+  final Map<String, String> _strings;
+
+  static const List<Locale> supportedLocales = [Locale('en'), Locale('am')];
+
+  static AppLocalizations? maybeOf(BuildContext context) =>
+      Localizations.of<AppLocalizations>(context, AppLocalizations);
 
   String t(String key, [Map<String, String>? params]) {
     var value = _strings[key] ?? _fallbackEn[key] ?? key;
