@@ -59,7 +59,13 @@ class Membership(Base):
     __table_args__ = (
         UniqueConstraint("group_id", "member_no", name="uq_memberships_group_member_no"),
         UniqueConstraint("group_id", "user_id", name="uq_memberships_group_user"),
-        UniqueConstraint("group_id", "payout_position", name="uq_memberships_payout_position"),
+        UniqueConstraint(
+            "group_id",
+            "payout_position",
+            name="uq_memberships_payout_position",
+            deferrable=True,
+            initially="DEFERRED",
+        ),
         Index("ix_memberships_user_id", "user_id"),
         Index("ix_memberships_group_status", "group_id", "status"),
         Index("ix_memberships_group_role", "group_id", "role"),

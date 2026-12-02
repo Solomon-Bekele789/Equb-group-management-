@@ -1,7 +1,7 @@
 """Tests for Dashboard module B18 (D03 B18, D08 §2.1)."""
 
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock
 
@@ -10,6 +10,7 @@ import pytest
 from app.core.auth import CurrentUser
 from app.models.group import Group
 from app.models.membership import Membership
+from app.models.payment import Receipt
 from app.models.round import Obligation, Round
 from app.modules.dashboard.schemas import (
     MemberDashboardResponse,
@@ -40,50 +41,64 @@ async def test_officer_dashboard_returns_aggregates(sample_group: Group) -> None
     group_res = MagicMock()
     group_res.scalar_one_or_none.return_value = sample_group
 
-    # Next round
     next_round = Round(
         id=uuid.uuid4(),
         group_id=sample_group.id,
         round_no=1,
         status="open",
         due_on=date(2026, 12, 5),
+        grace_ends_on=date(2026, 12, 7),
         recipient=None,
     )
     next_round_res = MagicMock()
-    next_round_res.scalars.return_value.first.return_value = next_round
+    next_round_res.scalars.return_value.all.return_value = [next_round]
 
-    # Total members count
+    next_payout_status_res = MagicMock()
+    next_payout_status_res.scalar_one_or_none.return_value = "pending"
+
     tot_res = MagicMock()
     tot_res.scalar.return_value = 5
 
-    # Active members count
     act_res = MagicMock()
     act_res.scalar.return_value = 5
 
-    # Current round query
     open_round_res = MagicMock()
     open_round_res.scalar_one_or_none.return_value = next_round
 
-    # Current round expected and collected
     agg_curr = MagicMock()
     agg_curr.one.return_value = (Decimal("7500.00"), Decimal("3000.00"))
 
-    # Group outstanding
+    tot_collected_res = MagicMock()
+    tot_collected_res.scalar_one.return_value = Decimal("3000.00")
+
+    tot_paid_res = MagicMock()
+    tot_paid_res.scalar_one.return_value = Decimal("0.00")
+
+    bal_res = MagicMock()
+    bal_res.scalar_one.return_value = Decimal("3000.00")
+
     out_agg = MagicMock()
     out_agg.one.return_value = (3, Decimal("4500.00"))
 
-    # Recent activity
+    pending_app_res = MagicMock()
+    pending_app_res.scalar_one.return_value = 2
+
     act_logs_res = MagicMock()
     act_logs_res.scalars.return_value.all.return_value = []
 
     mock_session.execute.side_effect = [
         group_res,
         next_round_res,
+        next_payout_status_res,
         tot_res,
         act_res,
         open_round_res,
         agg_curr,
+        tot_collected_res,
+        tot_paid_res,
+        bal_res,
         out_agg,
+        pending_app_res,
         act_logs_res,
     ]
 
@@ -104,6 +119,13 @@ async def test_officer_dashboard_returns_aggregates(sample_group: Group) -> None
     assert resp.current_round_no == 1
     assert resp.expected_amount_current_round == Decimal("7500.00")
     assert resp.collected_amount_current_round == Decimal("3000.00")
+    assert resp.total_collected == Decimal("3000.00")
+    assert resp.total_paid_out == Decimal("0.00")
+    assert resp.ledger_balance == Decimal("3000.00")
+    assert resp.pending_approvals_count == 2
+    assert len(resp.next_three_deadlines) == 1
+    assert resp.next_payout is not None
+    assert resp.next_payout.status == "pending"
     assert resp.outstanding_count == 3
     assert resp.outstanding_amount == Decimal("4500.00")
 
@@ -122,10 +144,14 @@ async def test_member_dashboard_returns_personal_stats(sample_group: Group) -> N
         round_no=1,
         status="open",
         due_on=date(2026, 12, 5),
+        grace_ends_on=date(2026, 12, 7),
         recipient=None,
     )
     next_round_res = MagicMock()
-    next_round_res.scalars.return_value.first.return_value = next_round
+    next_round_res.scalars.return_value.all.return_value = [next_round]
+
+    next_payout_status_res = MagicMock()
+    next_payout_status_res.scalar_one_or_none.return_value = None
 
     member_membership = Membership(
         id=uuid.uuid4(),
@@ -136,7 +162,6 @@ async def test_member_dashboard_returns_personal_stats(sample_group: Group) -> N
         payout_position=2,
     )
 
-    # Member's own obligation
     own_ob = Obligation(
         id=uuid.uuid4(),
         group_id=sample_group.id,
@@ -152,7 +177,6 @@ async def test_member_dashboard_returns_personal_stats(sample_group: Group) -> N
     own_obs_res = MagicMock()
     own_obs_res.scalars.return_value.all.return_value = [own_ob]
 
-    # Member's payout round
     payout_round = Round(
         id=uuid.uuid4(),
         group_id=sample_group.id,
@@ -163,11 +187,24 @@ async def test_member_dashboard_returns_personal_stats(sample_group: Group) -> N
     payout_round_res = MagicMock()
     payout_round_res.scalar_one_or_none.return_value = payout_round
 
+    rec = Receipt(
+        id=uuid.uuid4(),
+        group_id=sample_group.id,
+        payment_id=uuid.uuid4(),
+        receipt_no="REC-2026-0001",
+        issued_at=datetime(2026, 12, 1, 10, 0, tzinfo=UTC),
+        issued_by=uuid.uuid4(),
+    )
+    receipts_res = MagicMock()
+    receipts_res.all.return_value = [(rec, Decimal("500.00"))]
+
     mock_session.execute.side_effect = [
         group_res,
         next_round_res,
+        next_payout_status_res,
         own_obs_res,
         payout_round_res,
+        receipts_res,
     ]
 
     resp = await service.get_group_dashboard(sample_group.id, member_membership)
@@ -180,6 +217,8 @@ async def test_member_dashboard_returns_personal_stats(sample_group: Group) -> N
     assert resp.own_payout_position == 2
     assert resp.own_payout_round_no == 2
     assert resp.own_payout_date == date(2026, 12, 12)
+    assert len(resp.recent_receipts) == 1
+    assert resp.recent_receipts[0].receipt_no == "REC-2026-0001"
 
 
 @pytest.mark.asyncio
@@ -202,7 +241,10 @@ async def test_get_user_overview(sample_group: Group) -> None:
     obs_res = MagicMock()
     obs_res.scalars.return_value.all.return_value = []
 
-    mock_session.execute.side_effect = [memberships_res, obs_res]
+    unread_res = MagicMock()
+    unread_res.scalar_one.return_value = 3
+
+    mock_session.execute.side_effect = [memberships_res, obs_res, unread_res]
 
     overview = await service.get_user_overview(user)
 
@@ -212,3 +254,4 @@ async def test_get_user_overview(sample_group: Group) -> None:
     assert item.group_name == sample_group.name
     assert item.role == "member"
     assert item.outstanding_amount == Decimal("0.00")
+    assert item.unread_count == 3

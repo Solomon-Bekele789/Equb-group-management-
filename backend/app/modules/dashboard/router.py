@@ -36,7 +36,6 @@ async def get_group_dashboard(
         group_id=id,
         user=user,
         session=session,
-        allowed_roles=["owner", "treasurer", "secretary", "member", "auditor"],
     )
     return await service.get_group_dashboard(id, membership)
 

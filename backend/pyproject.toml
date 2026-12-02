@@ -12,12 +12,15 @@ dependencies = [
     "asyncpg",
     "fastapi>=0.162.0",
     "httpx",
+    "openpyxl",
     "orjson",
+    "pillow",
     "procrastinate",
     "pydantic",
     "pydantic-settings",
     "pyjwt[crypto]",
     "python-multipart",
+    "reportlab",
     "sentry-sdk",
     "slowapi",
     "sqlalchemy[asyncio]",
@@ -43,12 +46,19 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
     "ruff>=0.17.2",
+    "types-openpyxl",
+    "types-reportlab",
 ]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests", "app"]
 pythonpath = ["."]
+markers = [
+    "integration: tests requiring a real PostgreSQL database",
+    "concurrency: parallel DB concurrency tests",
+    "performance: load and N+1 query budget tests",
+]
 
 [tool.ruff]
 line-length = 100
@@ -60,6 +70,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "N", "C4", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "app/core/errors.py" = ["E501"]
 "tests/**" = ["E501"]
+"migrations/versions/202610*.py" = ["E501", "I001", "UP007", "UP035"]
 
 [tool.mypy]
 python_version = "3.13"

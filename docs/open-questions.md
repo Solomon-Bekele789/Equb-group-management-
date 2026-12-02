@@ -24,21 +24,15 @@ These questions come from the Master Project Plan §14.2. They must be answered 
 
 ## Phase 1 — Foundation
 
-**Q-009: SMS gateway selection (ADR-006).** Which Ethiopian-reachable SMS gateway will be used? Candidates need to be tested for delivery reliability to Ethiopian numbers.
+**Q-009: SMS gateway selection (ADR-006).** Interface decided in `docs/adr/0006-sms-gateway-interface.md`; live Ethiopian-reachable vendor selection deferred to Phase 10 integration.
 
-**Q-010: Ethiopian calendar library (ADR-009).** Use an existing library or build an in-house converter? Must pass the test vectors in `packages/contracts/test-vectors/calendar.json` (D01 §8).
+**Q-011: Mobile cache encryption (ADR-007).** Resolved — see **Resolved** below.
 
-**Q-011: Mobile cache encryption (ADR-007).** SQLCipher or an alternative? Must encrypt at rest and clear on sign-out (D05 §7.5).
+**Q-012: Container host (ADR-008).** Resolved — see **Resolved** below.
 
-**Q-012: Container host (ADR-008).** Fly.io is the default (D09 §2). Confirm based on cost, region availability near Addis Ababa, and deployment workflow.
-
-**Q-013: Supabase region (ADR-010).** Measure latency from Addis Ababa to available Supabase regions and select the lowest.
-
-**Q-014: Repository folder names.** D02 §4 and D10 describe `apps/web`, `apps/mobile` and `services/api`, but the project uses `frontend/`, `mobile/` and `backend/`. Conservative choice for now: keep the existing folders and read the plan paths as these. Also `backend/src/backend/main.py` is a leftover from `uv init` (the real app is `backend/app`); confirm before deleting it.
+**Q-013: Supabase region (ADR-010).** Deferred to staging/production provisioning (see `docs/adr/0010-supabase-region.md`).
 
 **Q-015: Error codes for generic HTTP errors.** D03 §2 has no code for 405 (wrong method) or other generic 4xx errors raised by the framework. Conservative choice: keep the HTTP status and use `VALIDATION_ERROR` (marked `TODO(plan)` in `app/core/errors.py`).
-
-**Q-016: Re-authentication error code.** D07 §7 says sensitive actions return `403 AUTH_REAUTH_REQUIRED`, but D03 §2 does not list that code. D07 outranks D03 only for security rules, so the code will be added to the catalog when the first sensitive endpoint is built (Phase 5). Not needed in Phase 1.
 
 **Q-017: Token issuer and audience.** D02 §7 says the API checks `iss` and `aud` but not their values. Assumed the Supabase defaults: issuer `<SUPABASE_URL>/auth/v1` and audience `authenticated`. Confirm against a real token from your Supabase project.
 
@@ -48,4 +42,8 @@ These questions come from the Master Project Plan §14.2. They must be answered 
 
 ## Resolved
 
-_None yet._
+- **Q-010 (ADR-009):** Use an in-house deterministic Ethiopian ↔ Gregorian converter verified against `packages/contracts/test-vectors/calendar.json` (2026-12-01, `docs/adr/0009-ethiopian-calendar-converter.md`).
+- **Q-011 (ADR-007):** Use Drift + SQLCipher with key in `flutter_secure_storage` (2026-12-01, `docs/adr/0007-mobile-cache-encryption.md`).
+- **Q-012 (ADR-008):** Use Fly.io (`equb-api`, `equb-worker`) per `D09 §2.1` (2026-12-01, `docs/adr/0008-container-host-flyio.md`).
+- **Q-014:** Keep existing top-level folders `backend/`, `frontend/`, `mobile/`, flattened `frontend/frontend/` into `frontend/`, and deleted unused `backend/src/backend/main.py` (2026-12-01).
+- **Q-016:** Added `AUTH_REAUTH_REQUIRED` (HTTP 403, `errors.auth.reauthRequired`) to `app/core/errors.py` per `D07 §7` (2026-12-01).

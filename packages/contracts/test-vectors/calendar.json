@@ -1,0 +1,30 @@
+{
+  "description": "Shared Ethiopian <-> Gregorian calendar conversion vectors (D01 §8, D08 §4.3)",
+  "vectors": [
+    {
+      "ethiopian": { "year": 2016, "month": 1, "day": 1 },
+      "gregorian": "2023-09-12",
+      "label": "1 Meskerem 2016"
+    },
+    {
+      "ethiopian": { "year": 2015, "month": 13, "day": 6 },
+      "gregorian": "2023-09-11",
+      "label": "6 Pagume 2015 (leap year)"
+    },
+    {
+      "ethiopian": { "year": 2018, "month": 1, "day": 1 },
+      "gregorian": "2025-09-11",
+      "label": "1 Meskerem 2018"
+    },
+    {
+      "ethiopian": { "year": 2019, "month": 1, "day": 1 },
+      "gregorian": "2026-09-11",
+      "label": "1 Meskerem 2019"
+    },
+    {
+      "ethiopian": { "year": 2019, "month": 2, "day": 14 },
+      "gregorian": "2026-10-24",
+      "label": "14 Tikimt 2019"
+    }
+  ]
+}

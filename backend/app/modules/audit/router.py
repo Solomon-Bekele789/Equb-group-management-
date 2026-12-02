@@ -56,9 +56,13 @@ async def get_audit_log(
     service: Annotated[AuditReadService, Depends(get_audit_read_service)],
     session: DbSession,
 ) -> AuditLogResponse:
-    """Get single audit log entry (Owner and Auditor only)."""
+    """Get single audit log entry (Owner and Auditor for group logs; admin or own for user logs)."""
     log = await service.get_audit_log(id)
     if log.group_id is not None:
         ctx = await require_member(log.group_id, user, session)
         check_roles(ctx, {"owner", "auditor"})
+    elif not user.is_platform_admin and log.actor_user_id != user.user_id:
+        from app.core.errors import AppError, ErrorCode
+
+        raise AppError(ErrorCode.NOT_FOUND)
     return log

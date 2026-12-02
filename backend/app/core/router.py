@@ -8,11 +8,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import get_session
+from app.models.platform import AppConfig, FeatureFlag
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,6 @@ class ReadyResponse(BaseModel):
 class AppConfigResponse(BaseModel):
     min_mobile_version: str
     maintenance_message: str | None
-    # Public feature flags come from the database in a later step (D06 seed data).
     feature_flags: dict[str, bool] = Field(default_factory=dict)
 
 
@@ -60,8 +60,34 @@ async def ready(
 @router.get("/app-config", response_model=AppConfigResponse)
 async def app_config(
     settings: Annotated[Settings, Depends(get_settings)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AppConfigResponse:
+    """Public startup configuration (minimum mobile version, maintenance, feature flags)."""
+    min_version = settings.min_mobile_version
+    maintenance: str | None = settings.maintenance_message or None
+    flags: dict[str, bool] = {}
+
+    try:
+        flags_res = await session.execute(select(FeatureFlag))
+        for flag in flags_res.scalars().all():
+            flags[flag.key] = bool(flag.enabled)
+
+        cfg_res = await session.execute(select(AppConfig))
+        for cfg in cfg_res.scalars().all():
+            if cfg.key == "min_mobile_version" and isinstance(cfg.value, dict):
+                val = cfg.value.get("value")
+                if isinstance(val, str) and val:
+                    min_version = val
+            elif cfg.key == "maintenance_message" and isinstance(cfg.value, dict):
+                val = cfg.value.get("value")
+                if isinstance(val, str) and val:
+                    maintenance = val
+    except Exception:
+        # Gracefully fall back to environment settings if DB is unavailable.
+        logger.debug("Falling back to environment settings for /app-config")
+
     return AppConfigResponse(
-        min_mobile_version=settings.min_mobile_version,
-        maintenance_message=settings.maintenance_message or None,
+        min_mobile_version=min_version,
+        maintenance_message=maintenance,
+        feature_flags=flags,
     )

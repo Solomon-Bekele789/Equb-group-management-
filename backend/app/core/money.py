@@ -16,6 +16,7 @@ from typing import Annotated, Any
 from pydantic import AfterValidator, BeforeValidator, PlainSerializer
 
 CENT = Decimal("0.01")
+ZERO = Decimal("0.00")
 MAX_MONEY = Decimal("999999999999.99")  # largest value NUMERIC(14,2) can hold
 
 _MONEY_TEXT = re.compile(r"^-?\d+(\.\d{1,2})?$")

@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
     Boolean,
@@ -60,8 +60,12 @@ class Group(Base):
     )
     rounds_total: Mapped[int] = mapped_column(Integer, nullable=False)
     start_date: Mapped[date] = mapped_column(Date, nullable=False)
-    due_offset_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
-    grace_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    due_offset_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
+    grace_days: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default=text("0")
+    )
     payout_method: Mapped[str] = mapped_column(Text, nullable=False)
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=False
@@ -102,6 +106,11 @@ class Group(Base):
         CheckConstraint("due_offset_days BETWEEN 0 AND 30", name="ck_groups_due_offset_days"),
         CheckConstraint("grace_days BETWEEN 0 AND 14", name="ck_groups_grace_days"),
         CheckConstraint("length(name) BETWEEN 3 AND 80", name="ck_groups_name_length"),
+        CheckConstraint(
+            "(frequency = 'custom_days' AND interval_days BETWEEN 1 AND 365) "
+            "OR (frequency <> 'custom_days' AND interval_days IS NULL)",
+            name="ck_groups_interval_days",
+        ),
     )
 
 
@@ -184,7 +193,7 @@ class GroupSettingsHistory(Base):
         UUID(as_uuid=True), ForeignKey("equb_groups.id"), nullable=False
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False)
-    snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     changed_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     rule_change_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -70,9 +70,15 @@ def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
-    """FastAPI dependency: one session per request, closed at the end."""
+    """FastAPI dependency: one transaction per request, committed on success or rolled back."""
     async with get_sessionmaker()() as session:
-        yield session
+        try:
+            yield session
+            if session.in_transaction():
+                await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
 
 
 DbSession = Annotated[AsyncSession, Depends(get_session)]

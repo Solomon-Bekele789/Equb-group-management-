@@ -1,0 +1,18 @@
+FROM python:3.13-slim AS base
+
+RUN groupadd -r equb && useradd -r -g equb equb
+WORKDIR /app
+
+FROM base AS deps
+COPY pyproject.toml uv.lock ./
+RUN pip install --no-cache-dir uv && uv sync --frozen --no-dev
+
+FROM base AS runtime
+COPY --from=deps /app/.venv /app/.venv
+COPY app/ app/
+COPY migrations/ migrations/
+COPY alembic.ini .
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
+USER equb
+CMD ["python", "-m", "app.worker"]

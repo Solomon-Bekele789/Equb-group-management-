@@ -212,6 +212,7 @@ async def test_open_due_rounds_creates_obligations_and_snapshots_rules(
     members: list[Membership],
 ) -> None:
     mock_session = AsyncMock()
+    mock_session.add = MagicMock()
     service = RoundService(mock_session)
 
     # Group query
@@ -268,6 +269,7 @@ async def test_close_round_requires_override_when_unpaid(
     scheduled_rounds: list[Round],
 ) -> None:
     mock_session = AsyncMock()
+    mock_session.add = MagicMock()
     service = RoundService(mock_session)
 
     round_item = scheduled_rounds[0]
@@ -305,10 +307,12 @@ async def test_close_round_requires_override_when_unpaid(
         await service.close_round(round_item.id, user, req_no_override)
     assert exc_info.value.code == ErrorCode.APPROVAL_REQUIRED
 
-    # Closing with override succeeds
+    # Closing with override succeeds (no pending/approved payout blocking)
+    no_payout_res = MagicMock()
+    no_payout_res.scalar_one_or_none.return_value = None
     agg_res = MagicMock()
     agg_res.one.return_value = (1, Decimal("1000.00"), Decimal("0.00"))
-    mock_session.execute.side_effect = [round_res, group_res, obs_res, agg_res]
+    mock_session.execute.side_effect = [round_res, group_res, obs_res, no_payout_res, agg_res]
 
     req_override = RoundCloseRequest(override=True, override_reason="Special agreement")
     closed = await service.close_round(round_item.id, user, req_override)

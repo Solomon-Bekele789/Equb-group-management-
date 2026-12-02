@@ -1,0 +1,48 @@
+/* Generated from packages/design-tokens/tokens.json — do not edit by hand. */
+:root {
+  --font-sans: Inter, 'Noto Sans Ethiopic', system-ui, sans-serif;
+  --color-primary: #0F6B4F;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #E3F3EC;
+  --color-accent: #E8A317;
+  --color-on-accent: #2A1D00;
+  --color-bg: #F7F9FA;
+  --color-surface: #FFFFFF;
+  --color-surface-alt: #EEF1F3;
+  --color-border: #D5DBE0;
+  --color-text: #1B1F23;
+  --color-text-muted: #5A6670;
+  --color-success: #2E7D32;
+  --color-warning: #9A5B00;
+  --color-danger: #C62828;
+  --color-info: #1565C0;
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --radius-control: 6px;
+  --radius-card: 12px;
+  --radius-pill: 999px;
+}
+
+:root[data-theme="dark"], .dark {
+  --color-primary: #4FC39A;
+  --color-on-primary: #06251B;
+  --color-primary-container: #12382B;
+  --color-accent: #F2B84B;
+  --color-on-accent: #2A1D00;
+  --color-bg: #101418;
+  --color-surface: #181D22;
+  --color-surface-alt: #20262C;
+  --color-border: #323A42;
+  --color-text: #E6EAED;
+  --color-text-muted: #A3ADB6;
+  --color-success: #6FCF73;
+  --color-warning: #F2B84B;
+  --color-danger: #FF8A80;
+  --color-info: #7FB2F0;
+}

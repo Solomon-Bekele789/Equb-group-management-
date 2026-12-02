@@ -3,17 +3,20 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
 
 from app.core.audit import AuditService
 from app.core.auth import (
     AuthUser,
+    MemberContext,
+    check_roles,
     require_member,
 )
+from app.core.clock import Clock, get_clock
 from app.core.database import DbSession
 from app.core.errors import AppError, ErrorCode
-from app.models.membership import Membership
+from app.core.idempotency import IdempotencyDep
 from app.models.round import Obligation, Round
 from app.modules.rounds.schemas import (
     ObligationResponse,
@@ -27,29 +30,27 @@ from app.modules.rounds.service import RoundService
 router = APIRouter(tags=["rounds"])
 
 
-def get_round_service(session: DbSession, request: Request) -> RoundService:
+def get_round_service(
+    session: DbSession,
+    request: Request,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> RoundService:
     audit = AuditService(session, request)
-    return RoundService(session, audit)
+    return RoundService(session, audit, clock=clock)
 
 
 async def _require_group_member(
     group_id: uuid.UUID, user: AuthUser, session: DbSession
-) -> Membership:
-    return await require_member(
-        group_id=group_id,
-        user=user,
-        session=session,
-        allowed_roles=["owner", "treasurer", "secretary", "member", "auditor"],
-    )
+) -> MemberContext:
+    return await require_member(group_id=group_id, user=user, session=session)
 
 
-async def _require_officer(group_id: uuid.UUID, user: AuthUser, session: DbSession) -> Membership:
-    return await require_member(
-        group_id=group_id,
-        user=user,
-        session=session,
-        allowed_roles=["owner", "treasurer"],
-    )
+async def _require_officer(
+    group_id: uuid.UUID, user: AuthUser, session: DbSession
+) -> MemberContext:
+    ctx = await require_member(group_id=group_id, user=user, session=session)
+    check_roles(ctx, {"owner", "treasurer"})
+    return ctx
 
 
 async def _get_round_group_id(round_id: uuid.UUID, session: DbSession) -> uuid.UUID:
@@ -102,7 +103,7 @@ async def open_due_rounds_for_group(
     service: Annotated[RoundService, Depends(get_round_service)],
     session: DbSession,
 ) -> list[RoundResponse]:
-    """Trigger opening of due rounds for a group (Owner/Treasurer or Admin)."""
+    """Trigger opening of due rounds for a group (Owner or Treasurer)."""
     await _require_officer(id, user, session)
     return await service.open_due_rounds(group_id=id)
 
@@ -131,9 +132,10 @@ async def update_round(
     service: Annotated[RoundService, Depends(get_round_service)],
     session: DbSession,
 ) -> RoundResponse:
-    """Edit dates of a scheduled round (Owner or Treasurer only)."""
+    """Edit dates of a scheduled round (Owner only per D03 B06)."""
     group_id = await _get_round_group_id(id, session)
-    await _require_officer(group_id, user, session)
+    ctx = await _require_group_member(group_id, user, session)
+    check_roles(ctx, {"owner"})
     return await service.update_round(id, user, req)
 
 
@@ -141,27 +143,37 @@ async def update_round(
 async def open_round(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     service: Annotated[RoundService, Depends(get_round_service)],
     session: DbSession,
-) -> RoundResponse:
-    """Open a scheduled round early (Owner or Treasurer only)."""
+) -> RoundResponse | Response:
+    """Open a scheduled round early (Owner or Treasurer only) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
     group_id = await _get_round_group_id(id, session)
     await _require_officer(group_id, user, session)
-    return await service.open_round(id, user)
+    res = await service.open_round(id, user)
+    await idem.save(res)
+    return res
 
 
 @router.post("/rounds/{id}/close", response_model=RoundResponse)
 async def close_round(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     req: RoundCloseRequest,
     service: Annotated[RoundService, Depends(get_round_service)],
     session: DbSession,
-) -> RoundResponse:
-    """Close an open round (Owner or Treasurer only)."""
+) -> RoundResponse | Response:
+    """Close an open round (Owner or Treasurer only) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
     group_id = await _get_round_group_id(id, session)
     await _require_officer(group_id, user, session)
-    return await service.close_round(id, user, req)
+    res = await service.close_round(id, user, req)
+    await idem.save(res)
+    return res
 
 
 @router.get("/rounds/{id}/obligations", response_model=list[ObligationResponse])

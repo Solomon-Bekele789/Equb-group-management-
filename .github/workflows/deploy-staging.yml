@@ -1,0 +1,52 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  ci-gate:
+    uses: ./.github/workflows/ci.yml
+
+  security-scan:
+    runs-on: ubuntu-latest
+    needs: [ci-gate]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build API and Worker containers
+        run: |
+          docker build -f backend/Dockerfile -t equb-api:${{ github.sha }} backend
+          docker build -f backend/Dockerfile.worker -t equb-worker:${{ github.sha }} backend
+      - name: Run Trivy image vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: equb-api:${{ github.sha }}
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: [security-scan]
+    if: github.event_name == 'push' && vars.STAGING_DEPLOY_ENABLED == 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Run staging migrations
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.STAGING_DATABASE_URL }}
+        run: cd backend && uv sync --frozen && uv run alembic upgrade head
+      - name: Deploy API and Worker to Fly.io staging
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl deploy --app equb-api-staging --dockerfile backend/Dockerfile backend
+          flyctl deploy --app equb-worker-staging --dockerfile backend/Dockerfile.worker backend
+      - name: Run Playwright E2E against staging
+        env:
+          E2E_BASE_URL: https://staging.equb.app
+        run: cd frontend && npm ci && npx playwright install --with-deps chromium && npm run e2e
+      - name: OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@v0.14.0
+        with:
+          target: https://api-staging.equb.app/health

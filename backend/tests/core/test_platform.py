@@ -1,17 +1,31 @@
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.core.database import get_session
 from app.main import create_app
 from tests.conftest import TEST_ENV
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    with TestClient(create_app()) as test_client:
+    app = create_app()
+
+    class _EmptySession:
+        async def execute(self, _stmt: object) -> MagicMock:
+            res = MagicMock()
+            res.scalars.return_value.all.return_value = []
+            return res
+
+    async def _fake_session() -> AsyncIterator[object]:
+        yield _EmptySession()
+
+    app.dependency_overrides[get_session] = _fake_session
+    with TestClient(app) as test_client:
         yield test_client
 
 

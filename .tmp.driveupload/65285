@@ -1,0 +1,25 @@
+import "node:module";
+import path from "node:path";
+import tailwindcss from "file:///E:/ppt/EKUB/Gekub/frontend/node_modules/@tailwindcss/vite/dist/index.mjs";
+import react from "file:///E:/ppt/EKUB/Gekub/frontend/node_modules/@vitejs/plugin-react/dist/index.js";
+import { defineConfig } from "file:///E:/ppt/EKUB/Gekub/frontend/node_modules/vite/dist/node/index.js";
+var vite_config_default = defineConfig({
+	plugins: [react(), tailwindcss()],
+	resolve: { alias: { "@": path.resolve("E:\\ppt\\EKUB\\Gekub\\frontend", "./src") } },
+	server: {
+		port: 5173,
+		proxy: { "/api": {
+			target: "http://localhost:8000",
+			changeOrigin: true
+		} }
+	},
+	test: {
+		globals: true,
+		environment: "jsdom",
+		setupFiles: ["./src/test/setup.ts"],
+		css: false
+	}
+});
+export { vite_config_default as default };
+
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJ2ZXJzaW9uIjozLCJmaWxlIjoidml0ZS5jb25maWcuanMiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiRTovcHB0L0VLVUIvR2VrdWIvZnJvbnRlbmQvdml0ZS5jb25maWcudHMiXSwic291cmNlc0NvbnRlbnQiOlsiLy8vIDxyZWZlcmVuY2UgdHlwZXM9XCJ2aXRlc3QvY29uZmlnXCIgLz5cbmltcG9ydCBwYXRoIGZyb20gJ25vZGU6cGF0aCdcbmltcG9ydCB0YWlsd2luZGNzcyBmcm9tICdAdGFpbHdpbmRjc3Mvdml0ZSdcbmltcG9ydCByZWFjdCBmcm9tICdAdml0ZWpzL3BsdWdpbi1yZWFjdCdcbmltcG9ydCB7IGRlZmluZUNvbmZpZyB9IGZyb20gJ3ZpdGUnXG5cbmV4cG9ydCBkZWZhdWx0IGRlZmluZUNvbmZpZyh7XG4gIHBsdWdpbnM6IFtyZWFjdCgpLCB0YWlsd2luZGNzcygpXSxcbiAgcmVzb2x2ZToge1xuICAgIGFsaWFzOiB7XG4gICAgICAnQCc6IHBhdGgucmVzb2x2ZShpbXBvcnQubWV0YS5kaXJuYW1lLCAnLi9zcmMnKSxcbiAgICB9LFxuICB9LFxuICBzZXJ2ZXI6IHtcbiAgICBwb3J0OiA1MTczLFxuICAgIHByb3h5OiB7XG4gICAgICAnL2FwaSc6IHtcbiAgICAgICAgdGFyZ2V0OiAnaHR0cDovL2xvY2FsaG9zdDo4MDAwJyxcbiAgICAgICAgY2hhbmdlT3JpZ2luOiB0cnVlLFxuICAgICAgfSxcbiAgICB9LFxuICB9LFxuICB0ZXN0OiB7XG4gICAgZ2xvYmFsczogdHJ1ZSxcbiAgICBlbnZpcm9ubWVudDogJ2pzZG9tJyxcbiAgICBzZXR1cEZpbGVzOiBbJy4vc3JjL3Rlc3Qvc2V0dXAudHMnXSxcbiAgICBjc3M6IGZhbHNlLFxuICB9LFxufSlcbiJdLCJtYXBwaW5ncyI6Ijs7Ozs7QUFNQSxJQUFBLHNCQUFlLGFBQWE7Q0FDMUIsU0FBUyxDQUFDLE1BQU0sR0FBRyxZQUFZLENBQUM7Q0FDaEMsU0FBUyxFQUNQLE9BQU8sRUFDTCxLQUFLLEtBQUssUUFBQSxrQ0FBNkIsT0FBTyxFQUNoRCxFQUNGO0NBQ0EsUUFBUTtFQUNOLE1BQU07RUFDTixPQUFPLEVBQ0wsUUFBUTtHQUNOLFFBQVE7R0FDUixjQUFjO0VBQ2hCLEVBQ0Y7Q0FDRjtDQUNBLE1BQU07RUFDSixTQUFTO0VBQ1QsYUFBYTtFQUNiLFlBQVksQ0FBQyxxQkFBcUI7RUFDbEMsS0FBSztDQUNQO0FBQ0YsQ0FBQyJ9

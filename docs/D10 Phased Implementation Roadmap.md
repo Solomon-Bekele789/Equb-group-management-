@@ -54,7 +54,7 @@ No code is written in this phase.
 - [ ] Draw wireframes for all modules (paper or Figma, both languages)
 - [ ] Draw the full ERD and review against D06 and the business rules in D03
 - [ ] Write `docs/open-questions.md` and close or defer every item
-- [ ] Create `docs/adr/` directory with ADR-001 through ADR-005 (already decided in D02 §15) and ADR-006
+- [x] Create `docs/adr/` directory with ADR-001 through ADR-005 (already decided in D02 §15) and ADR-006
 
 **Exit criteria:**
 
@@ -71,34 +71,34 @@ No code is written in this phase.
 **Backend tasks:**
 
 - [ ] Initialize monorepo structure per D02 §4 (apps/, services/, packages/, infra/, docs/)
-- [ ] Set up Python environment: `uv`, Python 3.13, `pyproject.toml`, Ruff, mypy strict (D01 §9.1)
-- [ ] Create `services/api/app/core/`: config, database engine, session dependency, JWT verification with cached JWKS (B01)
-- [ ] Implement `current_user`, `require_member`, `require_role` dependencies (B01)
-- [ ] Implement request-id middleware, global exception handlers, error model per D03 §2 (B01)
-- [ ] Implement idempotency store using `idempotency_keys` table (B01)
-- [ ] Implement keyset pagination helper (B01)
-- [ ] Implement `AuditService` (B01)
-- [ ] Implement injectable clock, money utilities (Decimal, quantize, split), rate limiter (B01)
-- [ ] Set up structured logging with structlog and Sentry integration (B01)
-- [ ] Create `GET /health`, `GET /ready`, `GET /app-config` endpoints (B01)
+- [x] Set up Python environment: `uv`, Python 3.13, `pyproject.toml`, Ruff, mypy strict (D01 §9.1)
+- [x] Create `services/api/app/core/`: config, database engine, session dependency, JWT verification with cached JWKS (B01)
+- [x] Implement `current_user`, `require_member`, `require_role` dependencies (B01)
+- [x] Implement request-id middleware, global exception handlers, error model per D03 §2 (B01)
+- [x] Implement idempotency store using `idempotency_keys` table (B01)
+- [x] Implement keyset pagination helper (B01)
+- [x] Implement `AuditService` (B01)
+- [x] Implement injectable clock, money utilities (Decimal, quantize, split), rate limiter (B01)
+- [x] Set up structured logging with structlog and Sentry integration (B01)
+- [x] Create `GET /health`, `GET /ready`, `GET /app-config` endpoints (B01)
 - [ ] Set up Alembic; write initial migrations in the order from D06 §10: extensions, helpers, users, devices, groups, settings, memberships, invitations, rounds, obligations, payments, receipts, penalties, payouts, ledger, expenses, reconciliations, approvals, communication, polls, notifications, documents, reports, audit, platform tables
-- [ ] Write idempotent seed script: reference data (default approval policies, notification categories, feature flags, app_config) per D06 §10
-- [ ] Write development seed: one demo group, five members in each role, three rounds, mixed states (D06 §10)
+- [x] Write idempotent seed script: reference data (default approval policies, notification categories, feature flags, app_config) per D06 §10
+- [x] Write development seed: one demo group, five members in each role, three rounds, mixed states (D06 §10)
 - [ ] Implement B02 Auth and users: `GET /me`, `PATCH /me`, `GET /me/groups`, device registration, notification preferences, avatar upload, `DELETE /me`, user provisioning from token claims
-- [ ] Write `Makefile` targets: `db-up`, `api-install`, `migrate`, `seed`, `api-dev`, `worker-dev`, `gen`, `test`, `lint`
-- [ ] Set up Docker Compose for local development (API, worker, local Supabase) per D09 §3
+- [x] Write `Makefile` targets: `db-up`, `api-install`, `migrate`, `seed`, `api-dev`, `worker-dev`, `gen`, `test`, `lint`
+- [x] Set up Docker Compose for local development (API, worker, local Supabase) per D09 §3
 
 **Web tasks:**
 
 - [ ] Initialize React app with Vite, TypeScript strict, pnpm (D02 §2)
 - [ ] Set up ESLint, Prettier, Tailwind CSS with design tokens (D01 §3), Radix UI
-- [ ] Configure React Router with route-level guards, TanStack Query, React Hook Form, Zod
-- [ ] Set up i18next with `packages/i18n/en.json` and `am.json`, ICU message format (D01 §8)
-- [ ] Build app shell: top bar (group switcher, search, notifications, profile), sidebar, responsive layout (D01 §6)
-- [ ] Build shared components from D01 §5: AppButton, AppTextField, AppSelect, MoneyInput, MoneyText, DateField (with Ethiopian calendar), StatusBadge, DataTable, StatCard, PageHeader, EmptyState, ErrorState, LoadingSkeleton, ForbiddenState, ConfirmDialog, FileUploadField, RoleGuard, Toast, LanguageSwitcher, CalendarSwitcher
-- [ ] Build auth pages: login, register, password reset, phone verification (B02)
-- [ ] Set up API client layer: generated typed client from `openapi.json`, auth token interceptor, idempotency key interceptor, error handler mapping `code` to i18n keys
-- [ ] Set up Sentry integration
+- [x] Configure React Router with route-level guards, TanStack Query, React Hook Form, Zod
+- [x] Set up i18next with `packages/i18n/en.json` and `am.json`, ICU message format (D01 §8)
+- [x] Build app shell: top bar (group switcher, search, notifications, profile), sidebar, responsive layout (D01 §6)
+- [x] Build shared components from D01 §5: AppButton, AppTextField, AppSelect, MoneyInput, MoneyText, DateField (with Ethiopian calendar), StatusBadge, DataTable, StatCard, PageHeader, EmptyState, ErrorState, LoadingSkeleton, ForbiddenState, ConfirmDialog, FileUploadField, RoleGuard, Toast, LanguageSwitcher, CalendarSwitcher
+- [x] Build auth pages: login, register, password reset, phone verification (B02)
+- [x] Set up API client layer: generated typed client from `openapi.json`, auth token interceptor, idempotency key interceptor, error handler mapping `code` to i18n keys
+- [x] Set up Sentry integration
 
 **Mobile tasks:**
 
@@ -113,21 +113,21 @@ No code is written in this phase.
 
 **Shared tasks:**
 
-- [ ] Create `packages/contracts/`: `openapi.json` snapshot, `test-vectors/calendar.json` with the 5 vectors from D01 §8
-- [ ] Create `packages/design-tokens/tokens.json` and generators for CSS variables and Dart ThemeData (D01 §3)
-- [ ] Create `packages/i18n/en.json` and `am.json` with shared keys for auth, common terms, errors, statuses
-- [ ] Set up GitHub Actions `ci.yml`: lint, type check, unit tests, OpenAPI diff, i18n completeness (D09 §6.1)
+- [x] Create `packages/contracts/`: `openapi.json` snapshot, `test-vectors/calendar.json` with the 5 vectors from D01 §8
+- [x] Create `packages/design-tokens/tokens.json` and generators for CSS variables and Dart ThemeData (D01 §3)
+- [x] Create `packages/i18n/en.json` and `am.json` with shared keys for auth, common terms, errors, statuses
+- [x] Set up GitHub Actions `ci.yml`: lint, type check, unit tests, OpenAPI diff, i18n completeness (D09 §6.1)
 - [ ] Write `.env.example` files for API, web, and mobile (D09 §5)
-- [ ] Decide ADR-007: mobile cache encryption approach
-- [ ] Decide ADR-008: container host confirmation (Fly.io)
-- [ ] Decide ADR-009: Ethiopian calendar library vs in-house converter (test against shared vectors)
+- [x] Decide ADR-007: mobile cache encryption approach
+- [x] Decide ADR-008: container host confirmation (Fly.io)
+- [x] Decide ADR-009: Ethiopian calendar library vs in-house converter (test against shared vectors)
 - [ ] Decide ADR-010: Supabase region (measure latency from Addis Ababa)
 
 **Tests required:**
 
-- [ ] B01: token validation (expired, wrong audience, bad signature), idempotency replay and conflict, pagination cursors, money rounding vectors, error shape contract (D08 §2.1, §2.2)
+- [x] B01: token validation (expired, wrong audience, bad signature), idempotency replay and conflict, pagination cursors, money rounding vectors, error shape contract (D08 §2.1, §2.2)
 - [ ] B02: provisioning, disabled user, delete blocked for sole owner, preference defaults, export contains no other user's data (D08 §2.1, §2.2)
-- [ ] Web: auth flow component tests (D08 §2.6)
+- [x] Web: auth flow component tests (D08 §2.6)
 - [ ] Mobile: auth flow widget tests (D08 §2.8)
 - [ ] Ethiopian calendar converter against all 5 test vectors on both clients (D08 §2.11)
 
@@ -146,20 +146,20 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B03 Groups and settings: `POST /groups`, `GET/PATCH /groups/{id}`, settings CRUD, approval policies, lifecycle actions (activate with all preconditions, suspend, resume, archive), round date generation for all frequencies and both calendars including Pagume clamping, `group_settings_history` versioning
+- [x] Implement B03 Groups and settings: `POST /groups`, `GET/PATCH /groups/{id}`, settings CRUD, approval policies, lifecycle actions (activate with all preconditions, suspend, resume, archive), round date generation for all frequencies and both calendars including Pagume clamping, `group_settings_history` versioning
 - [ ] Implement B04 Memberships: register, invite, join request flow, claim, suspend, reinstate, remove (with approval), replace (with arrears transfer option), role change with owner/treasurer minimum guard
-- [ ] Implement B19 Audit log reads: `GET /groups/{id}/audit-logs` with filters, redaction of sensitive fields
+- [x] Implement B19 Audit log reads: `GET /groups/{id}/audit-logs` with filters, redaction of sensitive fields
 
 **Web tasks:**
 
-- [ ] Group create page: wizard form with fields from D06 §4 (name, description, amount, frequency, start date, rounds, payout method, currency, timezone)
-- [ ] Group detail page: info, settings tab (editable in draft, read-only after activation), lifecycle action buttons (activate, suspend, resume, archive) with confirmation dialogs
-- [ ] Group settings page: all `group_settings` fields, approval policies editor
-- [ ] Member list page: DataTable with status/role filters, search, phone visibility by role
-- [ ] Member detail page: profile, financial summary tab, role management, suspend/reinstate/remove actions
-- [ ] Invitation management: create invitation, list active invitations, revoke
-- [ ] Join request list: approve/reject with comment
-- [ ] Audit log viewer: filterable table (actor, action, entity, date range)
+- [x] Group create page: wizard form with fields from D06 §4 (name, description, amount, frequency, start date, rounds, payout method, currency, timezone)
+- [x] Group detail page: info, settings tab (editable in draft, read-only after activation), lifecycle action buttons (activate, suspend, resume, archive) with confirmation dialogs
+- [x] Group settings page: all `group_settings` fields, approval policies editor
+- [x] Member list page: DataTable with status/role filters, search, phone visibility by role
+- [x] Member detail page: profile, financial summary tab, role management, suspend/reinstate/remove actions
+- [x] Invitation management: create invitation, list active invitations, revoke
+- [x] Join request list: approve/reject with comment
+- [x] Audit log viewer: filterable table (actor, action, entity, date range)
 
 **Mobile tasks:**
 
@@ -190,18 +190,18 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B05 Payout order and draws: `PUT /groups/{id}/payout-order`, `POST /groups/{id}/draw`, uniqueness and completeness validation, cryptographic shuffle with SHA-256 hash, blocked after activation
+- [x] Implement B05 Payout order and draws: `PUT /groups/{id}/payout-order`, `POST /groups/{id}/draw`, uniqueness and completeness validation, cryptographic shuffle with SHA-256 hash, blocked after activation
 - [ ] Implement B06 Rounds and obligations: `open_due_rounds` job (every 10 minutes), rules snapshot on open, one obligation per active/suspended member, closing with payout and reconciliation checks, override path, payment state derivation
-- [ ] Implement B18 Dashboard (basic): `GET /groups/{id}/dashboard` with officer view (total/active members, expected/collected current round, next payout) and member view (own next due, own outstanding, own payout turn); `GET /me/overview`
+- [x] Implement B18 Dashboard (basic): `GET /groups/{id}/dashboard` with officer view (total/active members, expected/collected current round, next payout) and member view (own next due, own outstanding, own payout turn); `GET /me/overview`
 
 **Web tasks:**
 
-- [ ] Payout order page: drag-and-drop list for fixed rotation, draw button for random draw, result display with hash
-- [ ] Round list page: DataTable with status, dates, totals, recipient
-- [ ] Round detail page: obligation list with payment states, dates, amounts; open/close action buttons
-- [ ] Schedule page: timeline view of all rounds with recipients and dates
+- [x] Payout order page: drag-and-drop list for fixed rotation, draw button for random draw, result display with hash
+- [x] Round list page: DataTable with status, dates, totals, recipient
+- [x] Round detail page: obligation list with payment states, dates, amounts; open/close action buttons
+- [x] Schedule page: timeline view of all rounds with recipients and dates
 - [ ] Obligation detail: member, amounts (base, penalty, verified), status, due date, grace end
-- [ ] Basic dashboard: stat cards (members, expected, collected, balance, next payout), next deadlines list, recent activity
+- [x] Basic dashboard: stat cards (members, expected, collected, balance, next payout), next deadlines list, recent activity
 
 **Mobile tasks:**
 
@@ -229,20 +229,20 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B07 Payments and receipts: submit, record for another, verify with row lock (obligation lock, principal/penalty split, ledger entry via B10, receipt numbering via receipt_counters, separation of duties), reject, withdraw, reverse (with approval), receipt PDF endpoint
-- [ ] Implement B15 Documents and files: multipart upload with size and magic-byte validation, SHA-256, private bucket storage, signed URL downloads, document linking, scheduled cleanup of orphaned uploads, avatar upload
-- [ ] Implement B10 Ledger writes only: `LedgerService.post(...)` with `ledger_counters` row lock, entry_no assignment, hash chain computation, opening balance endpoint. Do NOT implement adjustments, expenses, or reconciliation yet (those depend on B11 approvals)
+- [x] Implement B07 Payments and receipts: submit, record for another, verify with row lock (obligation lock, principal/penalty split, ledger entry via B10, receipt numbering via receipt_counters, separation of duties), reject, withdraw, reverse (with approval), receipt PDF endpoint
+- [x] Implement B15 Documents and files: multipart upload with size and magic-byte validation, SHA-256, private bucket storage, signed URL downloads, document linking, scheduled cleanup of orphaned uploads, avatar upload
+- [x] Implement B10 Ledger writes only: `LedgerService.post(...)` with `ledger_counters` row lock, entry_no assignment, hash chain computation, opening balance endpoint. Do NOT implement adjustments, expenses, or reconciliation yet (those depend on B11 approvals)
 
 **Web tasks:**
 
-- [ ] Payment list page: DataTable with status, round, member, method, date filters
-- [ ] Record payment form: amount, method, paid_on, reference, note, evidence upload
-- [ ] Verification workflow: payment detail with evidence viewer, verify/reject buttons with confirmation, separation-of-duties guard in UI
-- [ ] Receipt view: receipt detail with PDF download link
-- [ ] Document list page: filter by kind, file previews
-- [ ] Document upload: drag-and-drop with progress, type/size validation before upload
-- [ ] Ledger view (read-only): DataTable of entries with type, direction, amount, method, date, reference; cashbook summary with opening/in/out/closing
-- [ ] Opening balance form: amount, method (available only before first payment)
+- [x] Payment list page: DataTable with status, round, member, method, date filters
+- [x] Record payment form: amount, method, paid_on, reference, note, evidence upload
+- [x] Verification workflow: payment detail with evidence viewer, verify/reject buttons with confirmation, separation-of-duties guard in UI
+- [x] Receipt view: receipt detail with PDF download link
+- [x] Document list page: filter by kind, file previews
+- [x] Document upload: drag-and-drop with progress, type/size validation before upload
+- [x] Ledger view (read-only): DataTable of entries with type, direction, amount, method, date, reference; cashbook summary with opening/in/out/closing
+- [x] Opening balance form: amount, method (available only before first payment)
 
 **Mobile tasks:**
 
@@ -273,20 +273,20 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B11 Approvals: registry of validators and executors, `approval_requests` creation with payload hash, eligible decider resolution, decide flow (one rejection rejects, required_count approvals approve), executor runs in same transaction with re-validation and hash check, expiry job
-- [ ] Implement B08 Penalties: `apply_penalties` daily job (group timezone 00:30), fixed and percentage calculation, period_key uniqueness (once vs recurring weekly), cap enforcement, increment obligation penalty_amount, waiver with approval
-- [ ] Implement B09 Payouts: preview (gross, deduction, net), prepare with preconditions (round open, recipient active, collection complete if required, sufficient funds, no active payout), approval via B11, complete with evidence and ledger entries (payout + fee), cancel and re-prepare
+- [x] Implement B11 Approvals: registry of validators and executors, `approval_requests` creation with payload hash, eligible decider resolution, decide flow (one rejection rejects, required_count approvals approve), executor runs in same transaction with re-validation and hash check, expiry job
+- [x] Implement B08 Penalties: `apply_penalties` daily job (group timezone 00:30), fixed and percentage calculation, period_key uniqueness (once vs recurring weekly), cap enforcement, increment obligation penalty_amount, waiver with approval
+- [x] Implement B09 Payouts: preview (gross, deduction, net), prepare with preconditions (round open, recipient active, collection complete if required, sufficient funds, no active payout), approval via B11, complete with evidence and ledger entries (payout + fee), cancel and re-prepare
 
 **Web tasks:**
 
-- [ ] Approval inbox: list pending approvals across groups, filter by group and action type
-- [ ] Approval detail: payload summary, requester info, decide buttons (approve with optional comment, reject with required comment)
-- [ ] Penalty list page: DataTable with status, round, member filters; waiver request button
-- [ ] Penalty waiver flow: reason field (10+ characters), creates approval request
+- [x] Approval inbox: list pending approvals across groups, filter by group and action type
+- [x] Approval detail: payload summary, requester info, decide buttons (approve with optional comment, reject with required comment)
+- [x] Penalty list page: DataTable with status, round, member filters; waiver request button
+- [x] Penalty waiver flow: reason field (10+ characters), creates approval request
 - [ ] Payout preview: gross, deduction breakdown, net amount display
-- [ ] Payout prepare: confirmation dialog showing amounts, creates approval request
-- [ ] Payout detail page: status, amounts, evidence, approve/complete/cancel actions
-- [ ] Payout complete form: paid_on, method, reference, evidence upload
+- [x] Payout prepare: confirmation dialog showing amounts, creates approval request
+- [x] Payout detail page: status, amounts, evidence, approve/complete/cancel actions
+- [x] Payout complete form: paid_on, method, reference, evidence upload
 
 **Mobile tasks:**
 
@@ -317,23 +317,23 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B10 remainder: adjustments (with approval `ledger_adjustment`), expenses (submit, approval `expense_post`, posting, cancel), reconciliation (enter counted amounts, compute difference, resolve via adjustment or acceptance approval)
-- [ ] Implement B16 Reports and exports: collection report, outstanding report, payout history, cashbook report, punctuality report, round report, settlement report, member statement; JSON response for small results, async `report_jobs` for large results; PDF generation with Noto Sans Ethiopic for Amharic; Excel export with openpyxl
+- [x] Implement B10 remainder: adjustments (with approval `ledger_adjustment`), expenses (submit, approval `expense_post`, posting, cancel), reconciliation (enter counted amounts, compute difference, resolve via adjustment or acceptance approval)
+- [x] Implement B16 Reports and exports: collection report, outstanding report, payout history, cashbook report, punctuality report, round report, settlement report, member statement; JSON response for small results, async `report_jobs` for large results; PDF generation with Noto Sans Ethiopic for Amharic; Excel export with openpyxl
 
 **Web tasks:**
 
-- [ ] Expense management: submit form (title, category, amount, date, payee, method, evidence), list with status filter, cancel action
-- [ ] Reconciliation: enter counted amounts per payment method, view difference, resolve flow (adjustment or acceptance)
-- [ ] Adjustment form: direction, amount, method, reason (10+ chars), optional reversal target; creates approval request
-- [ ] Report list page: links to each report type
-- [ ] Collection report: per-round table of obligations with payment states, totals
-- [ ] Outstanding report: unpaid obligations with member, amount, days overdue
-- [ ] Payout history report: all payouts with dates, recipients, amounts, status
-- [ ] Cashbook report: date range, opening/in/out/closing by type and method
-- [ ] Punctuality report: per-member on-time percentage
-- [ ] Member statement: date range, contributions, payouts, penalties, running balance
-- [ ] Export buttons: PDF and Excel download for each report
-- [ ] Async report status: progress indicator for large reports, download when ready
+- [x] Expense management: submit form (title, category, amount, date, payee, method, evidence), list with status filter, cancel action
+- [x] Reconciliation: enter counted amounts per payment method, view difference, resolve flow (adjustment or acceptance)
+- [x] Adjustment form: direction, amount, method, reason (10+ chars), optional reversal target; creates approval request
+- [x] Report list page: links to each report type
+- [x] Collection report: per-round table of obligations with payment states, totals
+- [x] Outstanding report: unpaid obligations with member, amount, days overdue
+- [x] Payout history report: all payouts with dates, recipients, amounts, status
+- [x] Cashbook report: date range, opening/in/out/closing by type and method
+- [x] Punctuality report: per-member on-time percentage
+- [x] Member statement: date range, contributions, payouts, penalties, running balance
+- [x] Export buttons: PDF and Excel download for each report
+- [x] Async report status: progress indicator for large reports, download when ready
 
 **Mobile tasks:**
 
@@ -342,9 +342,9 @@ No code is written in this phase.
 
 **Tests required:**
 
-- [ ] B10: hash chain after adjustments, concurrent postings, reversal once only, balance by method and date, reconciliation difference flows, property tests on sums (D08 §2.1, §2.3, §2.4)
-- [ ] B16: totals equal ledger sums, statement running balance, large report job path, Amharic PDF contains expected glyphs, member cannot read another member's evidence (D08 §2.1, §2.2)
-- [ ] Data integrity: ledger balance = sum of entries, no round with two payouts, closed rounds stay locked (D08 §2.12)
+- [x] B10: hash chain after adjustments, concurrent postings, reversal once only, balance by method and date, reconciliation difference flows, property tests on sums (D08 §2.1, §2.3, §2.4)
+- [x] B16: totals equal ledger sums, statement running balance, large report job path, Amharic PDF contains expected glyphs, member cannot read another member's evidence (D08 §2.1, §2.2)
+- [x] Data integrity: ledger balance = sum of entries, no round with two payouts, closed rounds stay locked (D08 §2.12)
 
 **Exit criteria:**
 
@@ -362,20 +362,20 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B13 Announcements and meetings: announcements with comments and hiding, meetings with scheduling, RSVP, attendance recording, minutes, decisions; reminder scheduling for 24h and 1h before meetings
-- [ ] Implement B14 Polls, votes, rule changes: polls (2–10 options), proposals (yes/no/abstain with rule_change payload), voting with change until close, `close_polls` job, quorum and threshold calculation, rule change application with approval and settings history
+- [x] Implement B13 Announcements and meetings: announcements with comments and hiding, meetings with scheduling, RSVP, attendance recording, minutes, decisions; reminder scheduling for 24h and 1h before meetings
+- [x] Implement B14 Polls, votes, rule changes: polls (2–10 options), proposals (yes/no/abstain with rule_change payload), voting with change until close, `close_polls` job, quorum and threshold calculation, rule change application with approval and settings history
 
 **Web tasks:**
 
-- [ ] Announcement list: pinned at top, reverse chronological, comment thread with hide action for officers
-- [ ] Create announcement form: title, body, pin toggle, notify toggle
-- [ ] Meeting list: upcoming and past, status badges
-- [ ] Meeting detail: agenda, RSVP buttons, attendance form (officers), minutes editor with version tracking, linked decisions
-- [ ] Create meeting form: title, agenda, scheduled_at, duration, location/online URL
-- [ ] Poll list: open and closed polls, proposal and poll kinds distinguished
-- [ ] Create poll/proposal: kind, title, description, options (poll) or rule_change payload (proposal), closes_at
-- [ ] Vote screen: select option or yes/no/abstain, change vote, result display with quorum/threshold
-- [ ] Rule change list: pending, applied, cancelled; apply button for owner with approval flow
+- [x] Announcement list: pinned at top, reverse chronological, comment thread with hide action for officers
+- [x] Create announcement form: title, body, pin toggle, notify toggle
+- [x] Meeting list: upcoming and past, status badges
+- [x] Meeting detail: agenda, RSVP buttons, attendance form (officers), minutes editor with version tracking, linked decisions
+- [x] Create meeting form: title, agenda, scheduled_at, duration, location/online URL
+- [x] Poll list: open and closed polls, proposal and poll kinds distinguished
+- [x] Create poll/proposal: kind, title, description, options (poll) or rule_change payload (proposal), closes_at
+- [x] Vote screen: select option or yes/no/abstain, change vote, result display with quorum/threshold
+- [x] Rule change list: pending, applied, cancelled; apply button for owner with approval flow
 
 **Mobile tasks:**
 
@@ -388,8 +388,8 @@ No code is written in this phase.
 
 **Tests required:**
 
-- [ ] B13: version conflicts on minutes, reminder scheduling, hidden comments not shown to members, suspended members cannot comment (D08 §2.1, §2.2)
-- [ ] B14: quorum and threshold edge cases (exactly at threshold fails), early close, vote change, rule applied only to scheduled rounds, open round unaffected, history version written (D08 §2.1, §2.2)
+- [x] B13: version conflicts on minutes, reminder scheduling, hidden comments not shown to members, suspended members cannot comment (D08 §2.1, §2.2)
+- [x] B14: quorum and threshold edge cases (exactly at threshold fails), early close, vote change, rule applied only to scheduled rounds, open round unaffected, history version written (D08 §2.1, §2.2)
 
 **Exit criteria:**
 
@@ -404,16 +404,16 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B12 Notifications and jobs: event-driven notification creation, recipient resolution, preference checking, delivery queue (in-app, push via FCM, SMS via gateway interface), retry with backoff (up to 5 attempts), dedupe_key, template rendering in recipient's language, all scheduled jobs (open_due_rounds, apply_penalties, send_reminders, mark_overdue, close_polls, expire_approvals, meeting_reminders, deliver_notifications, cleanup_uploads, cleanup_old_data, verify_ledger_chain, verify_obligation_sums, generate_report_job)
-- [ ] Implement B17 Search: trigram similarity and prefix matching across members, payments, ledger entries, rounds, receipts, documents, announcements, meetings, polls; role-scoped results; Amharic and Latin support
-- [ ] Implement B18 Dashboard full: complete officer and member dashboards with all aggregate queries (pending approvals count, outstanding breakdown, overdue notifications, recent activity feed)
+- [x] Implement B12 Notifications and jobs: event-driven notification creation, recipient resolution, preference checking, delivery queue (in-app, push via FCM, SMS via gateway interface), retry with backoff (up to 5 attempts), dedupe_key, template rendering in recipient's language, all scheduled jobs (open_due_rounds, apply_penalties, send_reminders, mark_overdue, close_polls, expire_approvals, meeting_reminders, deliver_notifications, cleanup_uploads, cleanup_old_data, verify_ledger_chain, verify_obligation_sums, generate_report_job)
+- [x] Implement B17 Search: trigram similarity and prefix matching across members, payments, ledger entries, rounds, receipts, documents, announcements, meetings, polls; role-scoped results; Amharic and Latin support
+- [x] Implement B18 Dashboard full: complete officer and member dashboards with all aggregate queries (pending approvals count, outstanding breakdown, overdue notifications, recent activity feed)
 
 **Web tasks:**
 
-- [ ] Notification center: dropdown and full page, unread count badge, mark read, mark all read, grouped by date
-- [ ] Notification preferences: per-category toggles for push, SMS, in-app
-- [ ] Search: global search bar in top bar, results grouped by type, role-scoped, Amharic support
-- [ ] Full dashboard: all stat cards, charts (collection trend, payout progress), deadlines, pending actions, recent activity feed
+- [x] Notification center: dropdown and full page, unread count badge, mark read, mark all read, grouped by date
+- [x] Notification preferences: per-category toggles for push, SMS, in-app
+- [x] Search: global search bar in top bar, results grouped by type, role-scoped, Amharic support
+- [x] Full dashboard: all stat cards, charts (collection trend, payout progress), deadlines, pending actions, recent activity feed
 
 **Mobile tasks:**
 
@@ -444,14 +444,14 @@ No code is written in this phase.
 
 **Backend tasks:**
 
-- [ ] Implement B20 Sync for offline: `GET /sync/since` with cursor-based incremental sync, tombstones, `POST /sync/changes` with up to 20 queued items (payment_submit, vote_cast, meeting_rsvp, notifications_read), per-item results, 14-day stale rejection
-- [ ] Implement B21 Group closure and settlement: closure-check endpoint (all rounds closed, all payouts completed, no pending approvals, no unresolved reconciliation, no outstanding arrears or acknowledgment, ledger balance zero or residual note), close with approval, settlement report generation, archive (read-only)
-- [ ] Implement B22 Platform admin: user list/disable/enable, group list/suspend, stats, feature flags, app config; MFA required; no financial data exposed
+- [x] Implement B20 Sync for offline: `GET /sync/since` with cursor-based incremental sync, tombstones, `POST /sync/changes` with up to 20 queued items (payment_submit, vote_cast, meeting_rsvp, notifications_read), per-item results, 14-day stale rejection
+- [x] Implement B21 Group closure and settlement: closure-check endpoint (all rounds closed, all payouts completed, no pending approvals, no unresolved reconciliation, no outstanding arrears or acknowledgment, ledger balance zero or residual note), close with approval, settlement report generation, archive (read-only)
+- [x] Implement B22 Platform admin: user list/disable/enable, group list/suspend, stats, feature flags, app config; MFA required; no financial data exposed
 
 **Web tasks:**
 
-- [ ] Platform admin console (separate app section or separate route tree): user management table, disable/enable actions, group oversight table (name, status, member count, created), suspend group with reason, stats dashboard (counts only), feature flag toggles, app config editor
-- [ ] Group closure flow: closure checklist display, close button (creates approval), archive button, settlement report download
+- [x] Platform admin console (separate app section or separate route tree): user management table, disable/enable actions, group oversight table (name, status, member count, created), suspend group with reason, stats dashboard (counts only), feature flag toggles, app config editor
+- [x] Group closure flow: closure checklist display, close button (creates approval), archive button, settlement report download
 
 **Mobile tasks:**
 
@@ -462,9 +462,9 @@ No code is written in this phase.
 
 **Tests required:**
 
-- [ ] B20: replay of same batch, ordering, partial failure, stale items, no leakage of unreadable rows (D08 §2.1, §2.2, §2.13)
-- [ ] B21: each failing check blocks closing, residual balance handling, read-only after archive, settlement report totals (D08 §2.1)
-- [ ] B22: non-admin denied, MFA enforced, no financial fields in any admin response, audit records written (D08 §2.2, §6)
+- [x] B20: replay of same batch, ordering, partial failure, stale items, no leakage of unreadable rows (D08 §2.1, §2.2, §2.13)
+- [x] B21: each failing check blocks closing, residual balance handling, read-only after archive, settlement report totals (D08 §2.1)
+- [x] B22: non-admin denied, MFA enforced, no financial fields in any admin response, audit records written (D08 §2.2, §6)
 - [ ] Offline sync tests: queued changes apply once, stale rejected, no financial approval offline, conflict handling (D08 §2.13)
 
 **Exit criteria:**
@@ -487,7 +487,7 @@ No code is written in this phase.
 - [ ] Tune all scheduled jobs: timing, concurrency, error handling, retry limits
 - [ ] Polish PDF export: Amharic rendering verification, layout, header/footer, logo placeholder
 - [ ] Polish Excel export: formatting, merged cells, currency formatting, sheet naming
-- [ ] Implement `verify_ledger_chain` and `verify_obligation_sums` nightly jobs if not yet done
+- [x] Implement `verify_ledger_chain` and `verify_obligation_sums` nightly jobs if not yet done
 - [ ] Set up automated backup: nightly encrypted pg_dump, storage bucket copy (D09 §7)
 
 **Web tasks:**
@@ -508,11 +508,11 @@ No code is written in this phase.
 
 **Shared tasks:**
 
-- [ ] Full i18n completeness check: every key in en.json exists in am.json and vice versa
-- [ ] OpenAPI snapshot matches actual API
+- [x] Full i18n completeness check: every key in en.json exists in am.json and vice versa
+- [x] OpenAPI snapshot matches actual API
 - [ ] ERD generation and publication to `docs/erd/`
 - [ ] CHANGELOG.md up to date
-- [ ] README.md with complete setup instructions
+- [x] README.md with complete setup instructions
 
 **Tests required:**
 
@@ -618,7 +618,7 @@ No code is written in this phase.
 - [ ] Write `docs/runbooks/deploy-hotfix.md`
 - [ ] Write `docs/runbooks/rollback-migration.md`
 - [ ] Write `docs/runbooks/rotate-secrets.md`
-- [ ] Write `docs/runbooks/incident-response.md` per D07 §14
+- [x] Write `docs/runbooks/incident-response.md` per D07 §14
 - [ ] Final documentation review: all ADRs complete, CHANGELOG, README, API docs
 
 **Exit criteria:**

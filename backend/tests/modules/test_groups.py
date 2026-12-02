@@ -120,6 +120,7 @@ async def test_service_create_group_allocates_counter_and_owner_member(
     owner_user: CurrentUser,
 ) -> None:
     mock_session = AsyncMock()
+    mock_session.add = MagicMock()
 
     # Counter query returns counter 5
     counter = GroupCounter(id=1, last_group_no=5)

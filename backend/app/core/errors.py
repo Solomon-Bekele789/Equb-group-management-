@@ -33,6 +33,7 @@ class ErrorCode(StrEnum):
     AUTH_FORBIDDEN = "AUTH_FORBIDDEN"
     MEMBERSHIP_NOT_ACTIVE = "MEMBERSHIP_NOT_ACTIVE"
     MFA_REQUIRED = "MFA_REQUIRED"
+    AUTH_REAUTH_REQUIRED = "AUTH_REAUTH_REQUIRED"
     SELF_APPROVAL_NOT_ALLOWED = "SELF_APPROVAL_NOT_ALLOWED"
     NOT_FOUND = "NOT_FOUND"
     CONFLICT = "CONFLICT"
@@ -107,6 +108,11 @@ _CATALOG: dict[ErrorCode, tuple[int, str, str]] = {
         403,
         "errors.auth.mfaRequired",
         "Multi-factor authentication is required.",
+    ),
+    ErrorCode.AUTH_REAUTH_REQUIRED: (
+        403,
+        "errors.auth.reauthRequired",
+        "Please re-enter your password to continue.",
     ),
     ErrorCode.SELF_APPROVAL_NOT_ALLOWED: (
         403,

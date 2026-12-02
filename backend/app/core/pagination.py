@@ -88,7 +88,7 @@ def decode_cursor(cursor: str, *, expected_length: int) -> list[CursorValue]:
     )
     if not valid:
         raise AppError(ErrorCode.INVALID_CURSOR)
-    return values
+    return list(values)
 
 
 def build_page[T](

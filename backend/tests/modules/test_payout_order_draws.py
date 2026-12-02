@@ -176,6 +176,7 @@ async def test_execute_random_draw_success(
     test_group: Group, active_members: list[Membership]
 ) -> None:
     mock_session = AsyncMock()
+    mock_session.add = MagicMock()
     service = GroupService(mock_session)
 
     test_group.payout_method = "random_draw"

@@ -8,14 +8,15 @@ import secrets
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo
+from typing import cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import AuditService
-from app.core.auth import CurrentUser
+from app.core.auth import CurrentUser, MemberContext
 from app.core.calendar import generate_round_dates
+from app.core.clock import Clock, get_clock, today_in
 from app.core.errors import AppError, ErrorCode, ErrorDetail
 from app.models.approval import ApprovalPolicy
 from app.models.draw import Draw
@@ -32,6 +33,7 @@ from app.modules.groups.schemas import (
     GroupSettingsResponse,
     GroupSettingsUpdateRequest,
     GroupUpdateRequest,
+    PayoutMethod,
     PayoutOrderItem,
     PayoutOrderResponse,
     PayoutOrderUpdateRequest,
@@ -52,9 +54,15 @@ _APPROVAL_ACTIONS = [
 
 
 class GroupService:
-    def __init__(self, session: AsyncSession, audit: AuditService | None = None) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        audit: AuditService | None = None,
+        clock: Clock | None = None,
+    ) -> None:
         self.session = session
         self.audit = audit
+        self.clock = clock or get_clock()
 
     def _to_settings_response(self, s: GroupSettings) -> GroupSettingsResponse:
         return GroupSettingsResponse(
@@ -232,6 +240,11 @@ class GroupService:
         group = res.scalar_one_or_none()
         if group is None:
             raise AppError(ErrorCode.NOT_FOUND)
+        if group.status in ("completed", "archived"):
+            raise AppError(
+                ErrorCode.GROUP_NOT_ACTIVE,
+                message="Completed or archived groups are read-only.",
+            )
 
         if group.version != req.version:
             raise AppError(ErrorCode.CONFLICT)
@@ -329,13 +342,51 @@ class GroupService:
                 message="Group settings can only be edited directly in draft status.",
             )
 
+        before = self._to_settings_response(s).model_dump(mode="json")
+
         for field, val in req.model_dump(exclude_unset=True).items():
             if field != "version" and val is not None:
                 setattr(s, field, val)
 
+        if s.penalty_enabled:
+            if s.penalty_type not in ("fixed", "percentage"):
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    message="penalty_type is required when penalty_enabled is true.",
+                )
+            if s.penalty_value is None or s.penalty_value <= 0:
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    message="penalty_value must be greater than 0 when penalty_enabled is true.",
+                )
+            if s.penalty_type == "percentage" and s.penalty_value > Decimal("100.00"):
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    message="Percentage penalty_value cannot exceed 100.",
+                )
+        if s.payout_deduction_type == "percentage" and (
+            s.payout_deduction_value < 0 or s.payout_deduction_value > Decimal("100.00")
+        ):
+            raise AppError(
+                ErrorCode.VALIDATION_ERROR,
+                message="Percentage payout_deduction_value must be between 0 and 100.",
+            )
+
         s.version += 1
         s.updated_by = user.user_id
-        s.updated_at = datetime.now(UTC)
+        s.updated_at = self.clock.now()
+
+        if self.audit:
+            await self.audit.log(
+                action="group.settings_updated",
+                entity_type="group_settings",
+                entity_id=group.id,
+                group_id=group.id,
+                actor_user_id=user.user_id,
+                actor_role="owner",
+                before=before,
+                after=self._to_settings_response(s).model_dump(mode="json"),
+            )
 
         await self.session.flush()
         return self._to_settings_response(s)
@@ -399,11 +450,14 @@ class GroupService:
                     )
                 )
             else:
-                for idx, m_id in enumerate(draw.result.get("ordered_member_ids", []), start=1):
+                ordered_ids = (
+                    draw.result.get("order") or draw.result.get("ordered_member_ids") or []
+                )
+                for idx, m_id in enumerate(ordered_ids, start=1):
                     recipients_by_pos[idx] = uuid.UUID(m_id)
 
         # 3. Start date is today or later in group timezone
-        local_today = now.astimezone(ZoneInfo(group.timezone)).date()
+        local_today = today_in(self.clock, group.timezone)
         if group.start_date < local_today:
             details.append(
                 ErrorDetail(
@@ -483,10 +537,20 @@ class GroupService:
                 "group": {
                     "name": group.name,
                     "contribution_amount": str(group.contribution_amount),
+                    "currency": group.currency,
+                    "timezone": group.timezone,
+                    "frequency": group.frequency,
+                    "interval_days": group.interval_days,
+                    "schedule_calendar": group.schedule_calendar,
                     "rounds_total": group.rounds_total,
                     "start_date": str(group.start_date),
+                    "due_offset_days": group.due_offset_days,
+                    "grace_days": group.grace_days,
+                    "payout_method": group.payout_method,
                 },
-                "settings": settings.reminder_days if settings else [],
+                "settings": self._to_settings_response(settings).model_dump(mode="json")
+                if settings
+                else {},
             },
             changed_by=user.user_id,
             changed_at=now,
@@ -617,7 +681,15 @@ class GroupService:
                 message="Approval policies can only be edited directly in draft status.",
             )
 
+        allowed_approver_roles = {"owner", "treasurer", "secretary", "auditor"}
         for item in req.policies:
+            if not item.approver_roles or not set(item.approver_roles).issubset(
+                allowed_approver_roles
+            ):
+                raise AppError(
+                    ErrorCode.VALIDATION_ERROR,
+                    message="approver_roles must contain valid officer/auditor roles.",
+                )
             res = await self.session.execute(
                 select(ApprovalPolicy).where(
                     ApprovalPolicy.group_id == group_id,
@@ -628,6 +700,17 @@ class GroupService:
             if policy:
                 policy.required_count = item.required_count
                 policy.approver_roles = item.approver_roles
+
+        if self.audit:
+            await self.audit.log(
+                action="group.approval_policies_updated",
+                entity_type="approval_policy",
+                entity_id=group.id,
+                group_id=group.id,
+                actor_user_id=user.user_id,
+                actor_role="owner",
+                after={"policies": [p.model_dump(mode="json") for p in req.policies]},
+            )
 
         await self.session.flush()
         return await self.get_approval_policies(group_id)
@@ -642,7 +725,7 @@ class GroupService:
         return group
 
     async def get_payout_order(
-        self, group_id: uuid.UUID, caller_membership: Membership
+        self, group_id: uuid.UUID, caller_membership: MemberContext | Membership
     ) -> PayoutOrderResponse:
         group = await self._get_group(group_id)
         members_res = await self.session.execute(
@@ -652,12 +735,15 @@ class GroupService:
         )
         members = members_res.scalars().all()
 
+        caller_user_id = (
+            caller_membership.user.user_id
+            if isinstance(caller_membership, MemberContext)
+            else caller_membership.user_id
+        )
         is_officer = caller_membership.role in ("owner", "treasurer", "secretary", "auditor")
         order_items = []
         for m in members:
-            phone = m.phone
-            if phone and not is_officer and m.user_id != caller_membership.user_id:
-                phone = f"{phone[:4]}***{phone[-2:]}" if len(phone) >= 6 else "***"
+            phone = m.phone if (is_officer or m.user_id == caller_user_id) else None
             order_items.append(
                 PayoutOrderItem(
                     membership_id=m.id,
@@ -677,7 +763,7 @@ class GroupService:
 
         return PayoutOrderResponse(
             group_id=group.id,
-            payout_method=group.payout_method,
+            payout_method=cast(PayoutMethod, group.payout_method),
             is_complete=is_complete,
             order=order_items,
         )

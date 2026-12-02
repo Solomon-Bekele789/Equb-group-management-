@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
-from zoneinfo import ZoneInfo
+from typing import cast
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,32 +13,40 @@ from sqlalchemy.orm import selectinload
 
 from app.core.audit import AuditService
 from app.core.auth import CurrentUser
+from app.core.clock import Clock, get_clock, today_in
 from app.core.errors import AppError, ErrorCode
 from app.core.money import derive_payment_state
+from app.models.expense import Reconciliation
 from app.models.group import Group, GroupSettings
 from app.models.membership import Membership
+from app.models.payout import Payout
 from app.models.round import Obligation, Round
 from app.modules.rounds.schemas import (
     ObligationResponse,
+    ObligationStatus,
+    PaymentState,
     RoundCloseRequest,
     RoundRecipient,
     RoundResponse,
     RoundScheduleItem,
+    RoundStatus,
     RoundUpdateRequest,
 )
 
 
 class RoundService:
-    def __init__(self, session: AsyncSession, audit: AuditService | None = None) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        audit: AuditService | None = None,
+        clock: Clock | None = None,
+    ) -> None:
         self.session = session
         self.audit = audit
+        self.clock = clock or get_clock()
 
     def _get_group_today(self, group: Group) -> date:
-        try:
-            tz = ZoneInfo(group.timezone or "Africa/Addis_Ababa")
-        except Exception:
-            tz = ZoneInfo("Africa/Addis_Ababa")
-        return datetime.now(tz).date()
+        return today_in(self.clock, group.timezone or "Africa/Addis_Ababa")
 
     async def _get_group(self, group_id: uuid.UUID) -> Group:
         res = await self.session.execute(select(Group).where(Group.id == group_id))
@@ -84,7 +92,7 @@ class RoundService:
             id=round_item.id,
             group_id=round_item.group_id,
             round_no=round_item.round_no,
-            status=round_item.status,
+            status=cast(RoundStatus, round_item.status),
             opens_on=round_item.opens_on,
             due_on=round_item.due_on,
             grace_ends_on=round_item.grace_ends_on,
@@ -132,8 +140,8 @@ class RoundService:
             penalty_amount=ob.penalty_amount,
             verified_amount=ob.verified_amount,
             outstanding_amount=outstanding,
-            status=ob.status,
-            payment_state=state,
+            status=cast(ObligationStatus, ob.status),
+            payment_state=cast(PaymentState, state),
             due_on=ob.due_on,
             grace_ends_on=ob.grace_ends_on,
             paid_at=ob.paid_at,
@@ -156,7 +164,7 @@ class RoundService:
         groups = groups_res.scalars().all()
 
         opened_rounds: list[RoundResponse] = []
-        now = datetime.now(UTC)
+        now = self.clock.now()
 
         for group in groups:
             today = as_of_date or self._get_group_today(group)
@@ -219,6 +227,11 @@ class RoundService:
             "penalty_recurring": settings.penalty_recurring if settings else False,
             "allow_partial_payments": settings.allow_partial_payments if settings else True,
             "payout_requires_full_collection": settings.payout_requires_full_collection
+            if settings
+            else True,
+            "payout_deduction_type": settings.payout_deduction_type if settings else "none",
+            "payout_deduction_value": str(settings.payout_deduction_value) if settings else "0.00",
+            "require_reconciliation_on_close": settings.require_reconciliation_on_close
             if settings
             else True,
         }
@@ -312,7 +325,7 @@ class RoundService:
                     message="Previous round must be open or closed before opening this round.",
                 )
 
-        now = datetime.now(UTC)
+        now = self.clock.now()
         await self._do_open_round(rnd, group, now)
         await self.session.flush()
         return await self._to_round_response(rnd)
@@ -351,7 +364,7 @@ class RoundService:
                 grace_ends_on=ob.grace_ends_on,
                 today=today,
             )
-            if state in ("pending", "partial"):
+            if state in ("pending", "partial", "late", "overdue"):
                 unpaid_count += 1
 
         if unpaid_count > 0 and not req.override:
@@ -363,7 +376,50 @@ class RoundService:
                 ),
             )
 
-        now = datetime.now(UTC)
+        payout = (
+            await self.session.execute(
+                select(Payout).where(
+                    Payout.round_id == rnd.id,
+                    Payout.status != "cancelled",
+                )
+            )
+        ).scalar_one_or_none()
+        if payout is not None and payout.status in ("pending", "approved"):
+            raise AppError(
+                ErrorCode.CONFLICT,
+                message="Complete or cancel the active round payout before closing.",
+            )
+        if (payout is None or payout.status != "completed") and not req.override:
+            raise AppError(
+                ErrorCode.APPROVAL_REQUIRED,
+                message="Round payout must be completed before closing without override.",
+            )
+
+        rules = rnd.rules_snapshot or {}
+        if bool(rules.get("require_reconciliation_on_close", False)) and not req.override:
+            recs = list(
+                (
+                    await self.session.execute(
+                        select(Reconciliation).where(
+                            Reconciliation.group_id == rnd.group_id,
+                            Reconciliation.round_id == rnd.id,
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            has_open = any(r.status == "open" for r in recs)
+            has_resolved = any(
+                r.status in ("matched", "resolved_adjusted", "resolved_accepted") for r in recs
+            )
+            if has_open or not has_resolved:
+                raise AppError(
+                    ErrorCode.RECONCILIATION_UNRESOLVED,
+                    message="Resolve round cashbook reconciliation before closing this round.",
+                )
+
+        now = self.clock.now()
         rnd.status = "closed"
         rnd.closed_at = now
         rnd.closed_by = user.user_id
@@ -424,7 +480,7 @@ class RoundService:
                 RoundScheduleItem(
                     round_id=r.id,
                     round_no=r.round_no,
-                    status=r.status,
+                    status=cast(RoundStatus, r.status),
                     opens_on=r.opens_on,
                     due_on=r.due_on,
                     grace_ends_on=r.grace_ends_on,

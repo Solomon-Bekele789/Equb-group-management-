@@ -1,0 +1,25 @@
+{
+  "description": "Shared penalty calculation vectors (D03 B08, D08 §4.3)",
+  "vectors": [
+    {
+      "penalty_type": "fixed",
+      "penalty_value": "50.00",
+      "base_amount": "1000.00",
+      "penalty_cap": "120.00",
+      "recurring": true,
+      "weeks_past_grace": 3,
+      "expected_periods": ["50.00", "50.00", "20.00"],
+      "expected_total": "120.00"
+    },
+    {
+      "penalty_type": "percentage",
+      "penalty_value": "2.50",
+      "base_amount": "1000.00",
+      "penalty_cap": null,
+      "recurring": false,
+      "weeks_past_grace": 2,
+      "expected_periods": ["25.00"],
+      "expected_total": "25.00"
+    }
+  ]
+}

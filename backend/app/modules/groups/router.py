@@ -1,17 +1,20 @@
-"""API router for Groups and Settings module B03 (D03 B03)."""
+"""API router for Groups, Settings, Payout Order & Draws modules B03 & B05 (D03 B03, B05)."""
 
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 
 from app.core.audit import AuditService
 from app.core.auth import (
     AuthUser,
+    MemberContext,
     check_roles,
     require_member,
 )
+from app.core.clock import Clock, get_clock
 from app.core.database import DbSession
+from app.core.idempotency import IdempotencyDep
 from app.modules.groups.schemas import (
     ApprovalPoliciesResponse,
     ApprovalPoliciesUpdateRequest,
@@ -29,28 +32,31 @@ from app.modules.groups.service import GroupService
 router = APIRouter(prefix="/groups", tags=["groups"])
 
 
-def get_group_service(session: DbSession, request: Request) -> GroupService:
+def get_group_service(
+    session: DbSession,
+    request: Request,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> GroupService:
     audit = AuditService(session, request)
-    return GroupService(session, audit)
+    return GroupService(session, audit, clock=clock)
 
 
 async def _require_owner(
     group_id: uuid.UUID,
     user: AuthUser,
     session: DbSession,
-) -> None:
+) -> MemberContext:
     ctx = await require_member(group_id, user, session)
     check_roles(ctx, {"owner"})
+    return ctx
 
 
 async def _require_group_reader(
     group_id: uuid.UUID,
     user: AuthUser,
     session: DbSession,
-) -> None:
-    if user.is_platform_admin:
-        return
-    await require_member(group_id, user, session)
+) -> MemberContext:
+    return await require_member(group_id, user, session)
 
 
 @router.post("", response_model=GroupResponse)
@@ -117,12 +123,17 @@ async def update_group_settings(
 async def activate_group(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     service: Annotated[GroupService, Depends(get_group_service)],
     session: DbSession,
-) -> GroupResponse:
-    """Activate group after verifying all preconditions (Owner only)."""
+) -> GroupResponse | Response:
+    """Activate group after verifying all preconditions (Owner only) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
     await _require_owner(id, user, session)
-    return await service.activate_group(user, id)
+    res = await service.activate_group(user, id)
+    await idem.save(res)
+    return res
 
 
 @router.post("/{id}/suspend", response_model=GroupResponse)
@@ -153,12 +164,17 @@ async def resume_group(
 async def archive_group(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     service: Annotated[GroupService, Depends(get_group_service)],
     session: DbSession,
-) -> GroupResponse:
-    """Archive a draft or completed group (Owner only)."""
+) -> GroupResponse | Response:
+    """Archive a draft or completed group (Owner only) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
     await _require_owner(id, user, session)
-    return await service.archive_group(user, id)
+    res = await service.archive_group(user, id)
+    await idem.save(res)
+    return res
 
 
 @router.get("/{id}/approval-policies", response_model=ApprovalPoliciesResponse)
@@ -194,33 +210,43 @@ async def get_payout_order(
     session: DbSession,
 ) -> PayoutOrderResponse:
     """Get the payout rotation order of members."""
-    membership = await _require_group_reader(id, user, session)
-    return await service.get_payout_order(id, membership)
+    ctx = await _require_group_reader(id, user, session)
+    return await service.get_payout_order(id, ctx)
 
 
 @router.put("/{id}/payout-order", response_model=PayoutOrderResponse)
 async def set_payout_order(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     req: PayoutOrderUpdateRequest,
     service: Annotated[GroupService, Depends(get_group_service)],
     session: DbSession,
-) -> PayoutOrderResponse:
-    """Set the fixed rotation payout order (Owner only, in draft)."""
+) -> PayoutOrderResponse | Response:
+    """Set the fixed rotation payout order (Owner only, in draft) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
     await _require_owner(id, user, session)
-    return await service.set_payout_order(id, user, req)
+    res = await service.set_payout_order(id, user, req)
+    await idem.save(res)
+    return res
 
 
 @router.post("/{id}/draw", response_model=DrawResponse)
 async def execute_draw(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     service: Annotated[GroupService, Depends(get_group_service)],
     session: DbSession,
-) -> DrawResponse:
-    """Execute random draw for payout order (Owner only, in draft)."""
+) -> DrawResponse | Response:
+    """Execute random draw for payout order (Owner only, in draft) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
     await _require_owner(id, user, session)
-    return await service.execute_draw(id, user)
+    res = await service.execute_draw(id, user)
+    await idem.save(res)
+    return res
 
 
 @router.get("/{id}/draw", response_model=DrawResponse)

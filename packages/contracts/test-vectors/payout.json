@@ -1,0 +1,26 @@
+{
+  "description": "Shared payout deduction vectors (D03 B09, D08 §4.3)",
+  "vectors": [
+    {
+      "gross": "10000.00",
+      "deduction_type": "none",
+      "deduction_value": "0.00",
+      "expected_deduction": "0.00",
+      "expected_net": "10000.00"
+    },
+    {
+      "gross": "10000.00",
+      "deduction_type": "fixed",
+      "deduction_value": "250.00",
+      "expected_deduction": "250.00",
+      "expected_net": "9750.00"
+    },
+    {
+      "gross": "3333.33",
+      "deduction_type": "percentage",
+      "deduction_value": "5.00",
+      "expected_deduction": "166.67",
+      "expected_net": "3166.66"
+    }
+  ]
+}

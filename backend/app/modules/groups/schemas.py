@@ -2,15 +2,19 @@
 
 from __future__ import annotations
 
+import re
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal, Self
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 
-from app.core.money import PositiveMoney
+from app.core.money import Money, PositiveMoney
 from app.core.schemas import ApiModel
+
+_CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 
 GroupStatus = Literal["draft", "active", "suspended", "completed", "archived"]
 Frequency = Literal["weekly", "biweekly", "monthly", "custom_days"]
@@ -32,6 +36,23 @@ class GroupCreateRequest(ApiModel):
     payout_method: PayoutMethod
     currency: str = Field(default="ETB", min_length=3, max_length=3)
     timezone: str = "Africa/Addis_Ababa"
+
+    @field_validator("currency")
+    @classmethod
+    def validate_currency(cls, v: str) -> str:
+        upper = v.strip().upper()
+        if not _CURRENCY_RE.fullmatch(upper):
+            raise ValueError("currency must be a 3-letter ISO 4217 code")
+        return upper
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, v: str) -> str:
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError(f"Unknown IANA timezone: {v}") from exc
+        return v
 
     @model_validator(mode="after")
     def validate_interval(self) -> Self:
@@ -75,15 +96,25 @@ class GroupSettingsResponse(ApiModel):
 class GroupSettingsUpdateRequest(ApiModel):
     penalty_enabled: bool | None = None
     penalty_type: Literal["fixed", "percentage"] | None = None
-    penalty_value: Decimal | None = None
-    penalty_cap: Decimal | None = None
+    penalty_value: Money | None = None
+    penalty_cap: Money | None = None
     penalty_recurring: bool | None = None
     allow_partial_payments: bool | None = None
     payout_requires_full_collection: bool | None = None
     payout_deduction_type: Literal["none", "fixed", "percentage"] | None = None
-    payout_deduction_value: Decimal | None = None
+    payout_deduction_value: Money | None = None
     require_reconciliation_on_close: bool | None = None
     reminder_days: list[int] | None = None
+
+    @field_validator("reminder_days")
+    @classmethod
+    def validate_reminder_days(cls, v: list[int] | None) -> list[int] | None:
+        if v is not None:
+            for d in v:
+                if d < 0 or d > 30:
+                    raise ValueError("reminder_days values must be between 0 and 30")
+        return v
+
     voting_required_for_rule_changes: bool | None = None
     quorum_percent: int | None = Field(default=None, ge=1, le=100)
     approval_threshold_percent: int | None = Field(default=None, ge=1, le=100)

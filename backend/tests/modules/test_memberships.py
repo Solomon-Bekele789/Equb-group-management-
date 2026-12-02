@@ -156,6 +156,7 @@ async def test_replace_member_takes_over_payout_position(
     test_officer: CurrentUser,
 ) -> None:
     mock_session = AsyncMock()
+    mock_session.add = MagicMock()
     group_id = uuid.uuid4()
     old_member = Membership(
         id=uuid.uuid4(),
@@ -172,10 +173,25 @@ async def test_replace_member_takes_over_payout_position(
     old_res = MagicMock()
     old_res.scalar_one_or_none.return_value = old_member
 
+    non_sched_res = MagicMock()
+    non_sched_res.scalar_one_or_none.return_value = None
+
     max_no_res = MagicMock()
     max_no_res.scalar.return_value = 5
 
-    mock_session.execute.side_effect = [old_res, max_no_res]
+    sched_rounds_res = MagicMock()
+    sched_rounds_res.scalars.return_value.all.return_value = []
+
+    open_obs_res = MagicMock()
+    open_obs_res.scalars.return_value.all.return_value = []
+
+    mock_session.execute.side_effect = [
+        old_res,
+        non_sched_res,
+        max_no_res,
+        sched_rounds_res,
+        open_obs_res,
+    ]
 
     service = MembershipService(mock_session)
     req = MemberReplaceRequest(

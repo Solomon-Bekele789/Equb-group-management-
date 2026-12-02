@@ -4,6 +4,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request, Response, status
+from sqlalchemy import select
 
 from app.core.audit import AuditService
 from app.core.auth import (
@@ -11,14 +12,25 @@ from app.core.auth import (
     check_roles,
     require_member,
 )
+from app.core.clock import Clock, get_clock
 from app.core.database import DbSession
+from app.core.errors import AppError, ErrorCode
+from app.core.idempotency import IdempotencyDep
+from app.models.approval import ApprovalPolicy
+from app.models.membership import Invitation, JoinRequest, Membership
+from app.modules.approvals.executors import register_default_executors
+from app.modules.approvals.schemas import ApprovalRequestResponse
+from app.modules.approvals.service import ApprovalService
 from app.modules.memberships.schemas import (
     FinancialSummaryResponse,
     InvitationCreateRequest,
     InvitationPreviewResponse,
     InvitationResponse,
+    JoinRequestCreate,
+    JoinRequestRejectRequest,
     JoinRequestResponse,
     MemberRegisterRequest,
+    MemberRemoveRequest,
     MemberReplaceRequest,
     MemberResponse,
     MemberUpdateRequest,
@@ -28,9 +40,37 @@ from app.modules.memberships.service import MembershipService
 router = APIRouter(tags=["memberships"])
 
 
-def get_membership_service(session: DbSession, request: Request) -> MembershipService:
+def get_membership_service(
+    session: DbSession,
+    request: Request,
+    clock: Annotated[Clock, Depends(get_clock)],
+) -> MembershipService:
     audit = AuditService(session, request)
-    return MembershipService(session, audit)
+    return MembershipService(session, audit, clock=clock)
+
+
+async def _get_membership_row(member_id: uuid.UUID, session: DbSession) -> Membership:
+    res = await session.execute(select(Membership).where(Membership.id == member_id))
+    m = res.scalar_one_or_none()
+    if m is None:
+        raise AppError(ErrorCode.NOT_FOUND)
+    return m
+
+
+async def _get_invitation_group_id(invitation_id: uuid.UUID, session: DbSession) -> uuid.UUID:
+    res = await session.execute(select(Invitation.group_id).where(Invitation.id == invitation_id))
+    gid = res.scalar_one_or_none()
+    if gid is None:
+        raise AppError(ErrorCode.NOT_FOUND)
+    return gid
+
+
+async def _get_join_request_group_id(request_id: uuid.UUID, session: DbSession) -> uuid.UUID:
+    res = await session.execute(select(JoinRequest.group_id).where(JoinRequest.id == request_id))
+    gid = res.scalar_one_or_none()
+    if gid is None:
+        raise AppError(ErrorCode.NOT_FOUND)
+    return gid
 
 
 # --- Group scoped member endpoints ---
@@ -57,14 +97,19 @@ async def list_group_members(
 async def register_member(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     req: MemberRegisterRequest,
     service: Annotated[MembershipService, Depends(get_membership_service)],
     session: DbSession,
-) -> MemberResponse:
-    """Register a new member (Owner or Secretary only)."""
+) -> MemberResponse | Response:
+    """Register a new member (Owner or Secretary only) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
     ctx = await require_member(id, user, session)
     check_roles(ctx, {"owner", "secretary"})
-    return await service.register_member(user, id, req)
+    res = await service.register_member(user, id, req)
+    await idem.save(res)
+    return res
 
 
 # --- Individual member endpoints ---
@@ -78,8 +123,8 @@ async def get_member(
     session: DbSession,
 ) -> MemberResponse:
     """Get member details."""
-    res = await service.get_member(id, caller_role="auditor", caller_user_id=user.user_id)
-    ctx = await require_member(res.group_id, user, session)
+    m = await _get_membership_row(id, session)
+    ctx = await require_member(m.group_id, user, session)
     return await service.get_member(id, caller_role=ctx.role, caller_user_id=user.user_id)
 
 
@@ -92,7 +137,7 @@ async def update_member(
     session: DbSession,
 ) -> MemberResponse:
     """Update member details (O or S; role change: O only)."""
-    m = await service.get_member(id, caller_role="auditor", caller_user_id=user.user_id)
+    m = await _get_membership_row(id, session)
     ctx = await require_member(m.group_id, user, session)
     check_roles(ctx, {"owner", "secretary"})
     return await service.update_member(user, id, req, caller_role=ctx.role)
@@ -106,11 +151,9 @@ async def get_financial_summary(
     session: DbSession,
 ) -> FinancialSummaryResponse:
     """Get member financial summary (Own for member, any for officers/auditors)."""
-    m = await service.get_member(id, caller_role="auditor", caller_user_id=user.user_id)
+    m = await _get_membership_row(id, session)
     ctx = await require_member(m.group_id, user, session)
     if ctx.role == "member" and m.user_id != user.user_id:
-        from app.core.errors import AppError, ErrorCode
-
         raise AppError(ErrorCode.AUTH_FORBIDDEN)
     return await service.get_financial_summary(id)
 
@@ -123,7 +166,7 @@ async def suspend_member(
     session: DbSession,
 ) -> MemberResponse:
     """Suspend a member (Owner only)."""
-    m = await service.get_member(id, caller_role="auditor", caller_user_id=user.user_id)
+    m = await _get_membership_row(id, session)
     ctx = await require_member(m.group_id, user, session)
     check_roles(ctx, {"owner"})
     return await service.suspend_member(user, id)
@@ -137,39 +180,81 @@ async def reinstate_member(
     session: DbSession,
 ) -> MemberResponse:
     """Reinstate a suspended member (Owner only)."""
-    m = await service.get_member(id, caller_role="auditor", caller_user_id=user.user_id)
+    m = await _get_membership_row(id, session)
     ctx = await require_member(m.group_id, user, session)
     check_roles(ctx, {"owner"})
     return await service.reinstate_member(user, id)
 
 
-@router.post("/members/{id}/remove", response_model=MemberResponse)
+@router.post("/members/{id}/remove", response_model=MemberResponse | ApprovalRequestResponse)
 async def remove_member(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     service: Annotated[MembershipService, Depends(get_membership_service)],
     session: DbSession,
-) -> MemberResponse:
-    """Remove a member (Owner only)."""
-    m = await service.get_member(id, caller_role="auditor", caller_user_id=user.user_id)
+    request: Request,
+    clock: Annotated[Clock, Depends(get_clock)],
+    req: MemberRemoveRequest | None = None,
+) -> MemberResponse | ApprovalRequestResponse | Response:
+    """Remove a member (Owner only; delegates to B11 if policy requires >1 approvals) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
+    m = await _get_membership_row(id, session)
     ctx = await require_member(m.group_id, user, session)
     check_roles(ctx, {"owner"})
-    return await service.remove_member(user, id)
+
+    policy = (
+        await session.execute(
+            select(ApprovalPolicy).where(
+                ApprovalPolicy.group_id == m.group_id,
+                ApprovalPolicy.action == "member_remove",
+            )
+        )
+    ).scalar_one_or_none()
+    if (req and req.require_approval) or (policy is not None and policy.required_count > 1):
+        register_default_executors()
+        approvals = ApprovalService(session, clock, AuditService(session, request))
+        approval = await approvals.create_request(
+            group_id=m.group_id,
+            action="member_remove",
+            subject_type="membership",
+            subject_id=m.id,
+            payload={
+                "membership_id": str(m.id),
+                "reason": req.reason if req else None,
+                "settle_arrears": req.settle_arrears if req else None,
+            },
+            requested_by=user.user_id,
+            actor_role=ctx.role,
+            reason=req.reason if req else None,
+        )
+        await idem.save(approval, status_code=202)
+        return approval
+
+    res = await service.remove_member(user, id, req)
+    await idem.save(res)
+    return res
 
 
 @router.post("/members/{id}/replace", response_model=MemberResponse)
 async def replace_member(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     req: MemberReplaceRequest,
     service: Annotated[MembershipService, Depends(get_membership_service)],
     session: DbSession,
-) -> MemberResponse:
-    """Replace an unpaid member with another (Owner only)."""
-    m = await service.get_member(id, caller_role="auditor", caller_user_id=user.user_id)
+) -> MemberResponse | Response:
+    """Replace an unpaid member with another (Owner only) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
+    m = await _get_membership_row(id, session)
     ctx = await require_member(m.group_id, user, session)
     check_roles(ctx, {"owner"})
-    return await service.replace_member(user, id, req)
+    res = await service.replace_member(user, id, req)
+    await idem.save(res)
+    return res
 
 
 # --- Invitations ---
@@ -207,8 +292,12 @@ async def revoke_invitation(
     id: uuid.UUID,
     user: AuthUser,
     service: Annotated[MembershipService, Depends(get_membership_service)],
+    session: DbSession,
 ) -> Response:
-    """Revoke an invitation."""
+    """Revoke an invitation (Owner or Secretary)."""
+    group_id = await _get_invitation_group_id(id, session)
+    ctx = await require_member(group_id, user, session)
+    check_roles(ctx, {"owner", "secretary"})
     await service.revoke_invitation(user, id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -227,13 +316,29 @@ async def preview_invitation(
 async def join_by_invitation(
     code: str,
     user: AuthUser,
+    idem: IdempotencyDep,
     service: Annotated[MembershipService, Depends(get_membership_service)],
-) -> MemberResponse:
-    """Join group using an invitation code."""
-    return await service.join_by_invitation(user, code)
+) -> MemberResponse | Response:
+    """Join group using an invitation code [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
+    res = await service.join_by_invitation(user, code)
+    await idem.save(res)
+    return res
 
 
 # --- Join Requests ---
+
+
+@router.post("/groups/{id}/join-requests", response_model=JoinRequestResponse)
+async def submit_join_request(
+    id: uuid.UUID,
+    user: AuthUser,
+    req: JoinRequestCreate,
+    service: Annotated[MembershipService, Depends(get_membership_service)],
+) -> JoinRequestResponse:
+    """Submit a request to join a group."""
+    return await service.create_join_request(user, id, req)
 
 
 @router.get("/groups/{id}/join-requests", response_model=list[JoinRequestResponse])
@@ -253,10 +358,19 @@ async def list_join_requests(
 async def approve_join_request(
     id: uuid.UUID,
     user: AuthUser,
+    idem: IdempotencyDep,
     service: Annotated[MembershipService, Depends(get_membership_service)],
-) -> MemberResponse:
-    """Approve a join request (Owner or Secretary)."""
-    return await service.approve_join_request(user, id)
+    session: DbSession,
+) -> MemberResponse | Response:
+    """Approve a join request (Owner or Secretary) [idem]."""
+    if idem.replay_response is not None:
+        return idem.replay_response
+    group_id = await _get_join_request_group_id(id, session)
+    ctx = await require_member(group_id, user, session)
+    check_roles(ctx, {"owner", "secretary"})
+    res = await service.approve_join_request(user, id)
+    await idem.save(res)
+    return res
 
 
 @router.post("/join-requests/{id}/reject", status_code=status.HTTP_204_NO_CONTENT)
@@ -264,7 +378,12 @@ async def reject_join_request(
     id: uuid.UUID,
     user: AuthUser,
     service: Annotated[MembershipService, Depends(get_membership_service)],
+    session: DbSession,
+    req: JoinRequestRejectRequest | None = None,
 ) -> Response:
     """Reject a join request (Owner or Secretary)."""
-    await service.reject_join_request(user, id)
+    group_id = await _get_join_request_group_id(id, session)
+    ctx = await require_member(group_id, user, session)
+    check_roles(ctx, {"owner", "secretary"})
+    await service.reject_join_request(user, id, comment=req.comment if req else None)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

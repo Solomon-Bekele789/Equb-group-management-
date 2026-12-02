@@ -1,0 +1,65 @@
+{
+  "description": "Shared derived payment_state vectors (D06 §2, D08 §4.3)",
+  "vectors": [
+    {
+      "status": "cancelled",
+      "verified_amount": "0.00",
+      "base_amount": "1000.00",
+      "penalty_amount": "50.00",
+      "due_on": "2026-12-10",
+      "grace_ends_on": "2026-12-15",
+      "today": "2026-12-10",
+      "expected": "cancelled"
+    },
+    {
+      "status": "open",
+      "verified_amount": "1050.00",
+      "base_amount": "1000.00",
+      "penalty_amount": "50.00",
+      "due_on": "2026-12-10",
+      "grace_ends_on": "2026-12-15",
+      "today": "2026-12-20",
+      "expected": "paid"
+    },
+    {
+      "status": "open",
+      "verified_amount": "500.00",
+      "base_amount": "1000.00",
+      "penalty_amount": "0.00",
+      "due_on": "2026-12-10",
+      "grace_ends_on": "2026-12-15",
+      "today": "2026-12-10",
+      "expected": "partial"
+    },
+    {
+      "status": "open",
+      "verified_amount": "0.00",
+      "base_amount": "1000.00",
+      "penalty_amount": "0.00",
+      "due_on": "2026-12-10",
+      "grace_ends_on": "2026-12-15",
+      "today": "2026-12-05",
+      "expected": "pending"
+    },
+    {
+      "status": "open",
+      "verified_amount": "0.00",
+      "base_amount": "1000.00",
+      "penalty_amount": "0.00",
+      "due_on": "2026-12-10",
+      "grace_ends_on": "2026-12-15",
+      "today": "2026-12-12",
+      "expected": "late"
+    },
+    {
+      "status": "open",
+      "verified_amount": "0.00",
+      "base_amount": "1000.00",
+      "penalty_amount": "0.00",
+      "due_on": "2026-12-10",
+      "grace_ends_on": "2026-12-15",
+      "today": "2026-12-16",
+      "expected": "overdue"
+    }
+  ]
+}

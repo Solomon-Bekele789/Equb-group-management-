@@ -32,7 +32,9 @@ def upgrade() -> None:
         sa.Column("membership_id", postgresql.UUID(as_uuid=True), nullable=False),
         sa.Column("base_amount", sa.Numeric(14, 2), nullable=False),
         sa.Column("penalty_amount", sa.Numeric(14, 2), server_default=sa.text("0"), nullable=False),
-        sa.Column("verified_amount", sa.Numeric(14, 2), server_default=sa.text("0"), nullable=False),
+        sa.Column(
+            "verified_amount", sa.Numeric(14, 2), server_default=sa.text("0"), nullable=False
+        ),
         sa.Column("status", sa.Text(), server_default=sa.text("'open'"), nullable=False),
         sa.Column("due_on", sa.Date(), nullable=False),
         sa.Column("grace_ends_on", sa.Date(), nullable=False),
@@ -114,8 +116,16 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.execute("DROP FUNCTION IF EXISTS fn_payment_state(text, numeric, numeric, numeric, date, date, text);")
-    op.execute("DROP TRIGGER IF EXISTS trg_contribution_obligations_updated_at ON contribution_obligations;")
-    op.drop_index("ix_contribution_obligations_group_status_due", table_name="contribution_obligations")
-    op.drop_index("ix_contribution_obligations_group_membership", table_name="contribution_obligations")
+    op.execute(
+        "DROP FUNCTION IF EXISTS fn_payment_state(text, numeric, numeric, numeric, date, date, text);"
+    )
+    op.execute(
+        "DROP TRIGGER IF EXISTS trg_contribution_obligations_updated_at ON contribution_obligations;"
+    )
+    op.drop_index(
+        "ix_contribution_obligations_group_status_due", table_name="contribution_obligations"
+    )
+    op.drop_index(
+        "ix_contribution_obligations_group_membership", table_name="contribution_obligations"
+    )
     op.drop_table("contribution_obligations")

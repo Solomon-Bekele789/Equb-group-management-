@@ -22,6 +22,22 @@ class NextPayoutInfo(ApiModel):
     recipient_member_no: int | None = None
     payout_date: date
     expected_amount: Money
+    status: str | None = None
+
+
+class NextDeadlineItem(ApiModel):
+    round_no: int
+    due_on: date
+    grace_ends_on: date
+    status: str
+
+
+class RecentReceiptItem(ApiModel):
+    receipt_id: uuid.UUID
+    payment_id: uuid.UUID
+    receipt_no: str
+    amount: Money
+    issued_at: datetime
 
 
 class RecentActivityItem(ApiModel):
@@ -40,8 +56,13 @@ class OfficerDashboardResponse(ApiModel):
     current_round_status: str | None = None
     expected_amount_current_round: Money = Decimal("0.00")
     collected_amount_current_round: Money = Decimal("0.00")
+    total_collected: Money = Decimal("0.00")
+    total_paid_out: Money = Decimal("0.00")
+    ledger_balance: Money = Decimal("0.00")
+    next_three_deadlines: list[NextDeadlineItem] = []
     outstanding_count: int = 0
     outstanding_amount: Money = Decimal("0.00")
+    pending_approvals_count: int = 0
     next_payout: NextPayoutInfo | None = None
     recent_activity: list[RecentActivityItem] = []
 
@@ -55,6 +76,7 @@ class MemberDashboardResponse(ApiModel):
     own_payout_round_no: int | None = None
     own_payout_date: date | None = None
     next_payout: NextPayoutInfo | None = None
+    recent_receipts: list[RecentReceiptItem] = []
 
 
 class UserOverviewGroupItem(ApiModel):

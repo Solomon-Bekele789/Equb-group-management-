@@ -1,0 +1,37 @@
+name: Production Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Run production Alembic migrations
+        if: vars.PROD_DEPLOY_ENABLED == 'true'
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: cd backend && uv sync --frozen && uv run alembic upgrade head
+      - name: Deploy Fly.io production API & Worker
+        if: vars.PROD_DEPLOY_ENABLED == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          flyctl deploy --app equb-api --dockerfile backend/Dockerfile --strategy rolling backend
+          flyctl deploy --app equb-worker --dockerfile backend/Dockerfile.worker --strategy rolling backend
+      - name: Build & verify web bundle
+        run: cd frontend && npm ci && npm run build
+      - name: Build Android & iOS release artifacts
+        if: vars.MOBILE_RELEASE_ENABLED == 'true'
+        run: cd mobile && flutter pub get && flutter build appbundle --release
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true

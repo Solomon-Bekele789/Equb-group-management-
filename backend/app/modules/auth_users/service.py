@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import AuditService
 from app.core.auth import CurrentUser
 from app.core.errors import AppError, ErrorCode
+from app.models.document import Document
 from app.models.group import Group
 from app.models.membership import Membership
 from app.models.user import DeviceToken, NotificationPreference, User
@@ -22,6 +23,7 @@ from app.modules.auth_users.schemas import (
     UserResponse,
     UserUpdateRequest,
 )
+from app.modules.documents.storage import AVATARS_BUCKET, StorageBackend, get_storage_backend
 
 ALL_CATEGORIES = [
     "contribution_reminder",
@@ -44,15 +46,32 @@ ALL_CATEGORIES = [
 
 
 class UserService:
-    def __init__(self, session: AsyncSession, audit: AuditService | None = None) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        audit: AuditService | None = None,
+        storage: StorageBackend | None = None,
+    ) -> None:
         self.session = session
         self.audit = audit
+        self.storage = storage
 
-    async def get_me(self, current_user: CurrentUser) -> UserResponse:
-        result = await self.session.execute(select(User).where(User.id == current_user.user_id))
-        user = result.scalar_one_or_none()
-        if user is None:
-            raise AppError(ErrorCode.NOT_FOUND)
+    async def _to_user_response(self, user: User) -> UserResponse:
+        avatar_url: str | None = None
+        if user.avatar_document_id is not None:
+            doc = (
+                await self.session.execute(
+                    select(Document).where(
+                        Document.id == user.avatar_document_id,
+                        Document.deleted_at.is_(None),
+                    )
+                )
+            ).scalar_one_or_none()
+            if doc is not None:
+                backend = self.storage or get_storage_backend()
+                avatar_url = await backend.create_signed_url(
+                    AVATARS_BUCKET, doc.storage_path, expires_in=60
+                )
         return UserResponse(
             id=user.id,
             display_name=user.display_name,
@@ -61,9 +80,17 @@ class UserService:
             phone_verified=user.phone_verified,
             language=user.language,
             calendar=user.calendar,
+            avatar_url=avatar_url,
             is_platform_admin=bool(user.is_platform_admin),
             created_at=user.created_at,
         )
+
+    async def get_me(self, current_user: CurrentUser) -> UserResponse:
+        result = await self.session.execute(select(User).where(User.id == current_user.user_id))
+        user = result.scalar_one_or_none()
+        if user is None:
+            raise AppError(ErrorCode.NOT_FOUND)
+        return await self._to_user_response(user)
 
     async def update_me(self, current_user: CurrentUser, req: UserUpdateRequest) -> UserResponse:
         result = await self.session.execute(select(User).where(User.id == current_user.user_id))
@@ -112,17 +139,7 @@ class UserService:
             )
 
         await self.session.flush()
-        return UserResponse(
-            id=user.id,
-            display_name=user.display_name,
-            email=user.email,
-            phone=user.phone,
-            phone_verified=user.phone_verified,
-            language=user.language,
-            calendar=user.calendar,
-            is_platform_admin=bool(user.is_platform_admin),
-            created_at=user.created_at,
-        )
+        return await self._to_user_response(user)
 
     async def get_my_groups(self, current_user: CurrentUser) -> list[UserGroupMembershipResponse]:
         query = (

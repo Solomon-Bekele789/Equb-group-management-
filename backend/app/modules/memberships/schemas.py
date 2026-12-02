@@ -71,6 +71,12 @@ class MemberReplaceRequest(ApiModel):
     transfer_arrears: bool = False
 
 
+class MemberRemoveRequest(ApiModel):
+    reason: str | None = Field(default=None, max_length=500)
+    settle_arrears: Literal["acknowledge"] | None = None
+    require_approval: bool = False
+
+
 class InvitationCreateRequest(ApiModel):
     role_on_join: MembershipRole = "member"
     membership_id: uuid.UUID | None = None
@@ -100,6 +106,10 @@ class InvitationPreviewResponse(ApiModel):
 
 class JoinRequestCreate(ApiModel):
     message: str | None = Field(default=None, max_length=500)
+
+
+class JoinRequestRejectRequest(ApiModel):
+    comment: str | None = Field(default=None, min_length=5, max_length=500)
 
 
 class JoinRequestResponse(ApiModel):

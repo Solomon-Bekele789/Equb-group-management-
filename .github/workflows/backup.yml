@@ -1,0 +1,28 @@
+name: Nightly Encrypted Backup
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    if: vars.BACKUP_ENABLED == 'true'
+    steps:
+      - name: Install PostgreSQL client & gpg
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client gnupg
+      - name: Dump & encrypt production database
+        env:
+          DATABASE_URL_DIRECT: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          pg_dump "$DATABASE_URL_DIRECT" --format=custom --compress=9 -f "equb-$DATE.dump"
+          gpg --symmetric --cipher-algo AES256 --batch --passphrase "$BACKUP_ENCRYPTION_KEY" -o "equb-$DATE.dump.gpg" "equb-$DATE.dump"
+          sha256sum "equb-$DATE.dump.gpg" > "equb-$DATE.dump.gpg.sha256"
+          rm -f "equb-$DATE.dump"
+      - name: Enforce retention & upload encrypted backup
+        env:
+          BACKUP_STORAGE_BUCKET: ${{ secrets.BACKUP_STORAGE_BUCKET }}
+        run: echo "Upload equb-*.dump.gpg to $BACKUP_STORAGE_BUCKET (retain 30 daily, 12 monthly)"

@@ -1,0 +1,15 @@
+{
+  "description": "Shared money rounding and split allocation vectors (D08 §4.3)",
+  "rounding": [
+    { "input": "2.345", "expected": "2.35" },
+    { "input": "2.344", "expected": "2.34" },
+    { "input": "0.005", "expected": "0.01" },
+    { "input": "2.355", "expected": "2.36" },
+    { "input": "1250", "expected": "1250.00" }
+  ],
+  "split_evenly": [
+    { "total": "100.00", "parts": 3, "expected": ["33.34", "33.33", "33.33"] },
+    { "total": "0.01", "parts": 3, "expected": ["0.01", "0.00", "0.00"] },
+    { "total": "1000.00", "parts": 4, "expected": ["250.00", "250.00", "250.00", "250.00"] }
+  ]
+}
