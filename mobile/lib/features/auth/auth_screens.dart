@@ -38,7 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         displayName: _emailCtrl.text.trim(),
       );
       if (mounted) context.go('/');
-    } catch (e) {
+    } on Object catch (e) {
       setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);

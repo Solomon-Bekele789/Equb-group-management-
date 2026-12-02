@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:equb_app/core/api/api_client.dart';
 import 'package:equb_app/core/cache/app_database.dart';
 import 'package:equb_app/core/sync/sync_service.dart';

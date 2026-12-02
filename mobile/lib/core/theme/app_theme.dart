@@ -30,7 +30,7 @@ class AppTheme {
       scaffoldBackgroundColor: t.bg,
       fontFamily: 'Inter',
       fontFamilyFallback: const ['NotoSansEthiopic'],
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: t.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(

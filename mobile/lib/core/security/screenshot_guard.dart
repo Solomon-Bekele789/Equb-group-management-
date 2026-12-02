@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -17,12 +19,12 @@ class _ScreenshotGuardState extends State<ScreenshotGuard> {
   @override
   void initState() {
     super.initState();
-    _setProtected(true);
+    unawaited(_setProtected(true));
   }
 
   @override
   void dispose() {
-    _setProtected(false);
+    unawaited(_setProtected(false));
     super.dispose();
   }
 
@@ -32,7 +34,7 @@ class _ScreenshotGuardState extends State<ScreenshotGuard> {
         'setScreenshotProtection',
         {'enabled': enabled},
       );
-    } catch (_) {
+    } on Object catch (_) {
       // No-op when running on desktop/widget tests without native channel handler.
     }
   }

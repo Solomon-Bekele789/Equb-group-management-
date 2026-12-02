@@ -180,6 +180,10 @@ def upgrade() -> None:
             RAISE EXCEPTION 'ledger_entries is strictly append-only';
         END;
         $$ LANGUAGE plpgsql;
+        """
+    )
+    op.execute(
+        """
         CREATE TRIGGER trg_ledger_entries_immutable
         BEFORE UPDATE OR DELETE ON ledger_entries
         FOR EACH ROW EXECUTE FUNCTION block_ledger_entry_modification();
@@ -314,6 +318,10 @@ def upgrade() -> None:
             RETURN NEW;
         END;
         $$ LANGUAGE plpgsql;
+        """
+    )
+    op.execute(
+        """
         CREATE TRIGGER trg_payments_verified_immutable
         BEFORE UPDATE OR DELETE ON payments
         FOR EACH ROW EXECUTE FUNCTION block_verified_payment_modification();
@@ -421,6 +429,10 @@ def upgrade() -> None:
             RETURN NEW;
         END;
         $$ LANGUAGE plpgsql;
+        """
+    )
+    op.execute(
+        """
         CREATE TRIGGER trg_approval_decisions_no_self_approval
         BEFORE INSERT ON approval_decisions
         FOR EACH ROW EXECUTE FUNCTION block_self_approval_decision();

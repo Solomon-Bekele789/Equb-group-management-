@@ -53,7 +53,7 @@ class AppLocalizations {
       final raw = await rootBundle.loadString('../packages/i18n/$code.json');
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       merged.addAll(_flatten(decoded));
-    } catch (_) {
+    } on Object catch (_) {
       // Fallback map covers runtime if asset bundle path differs in widget tests.
     }
     return AppLocalizations(Locale(code), merged);

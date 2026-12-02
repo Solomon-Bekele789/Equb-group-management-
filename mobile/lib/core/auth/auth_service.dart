@@ -42,7 +42,7 @@ class AuthService {
         await saveAccessToken(token);
       }
       return token;
-    } catch (_) {
+    } on Object catch (_) {
       return null;
     }
   }
@@ -51,7 +51,7 @@ class AuthService {
     try {
       return await _localAuth.canCheckBiometrics &&
           await _localAuth.isDeviceSupported();
-    } catch (_) {
+    } on Object catch (_) {
       return false;
     }
   }
@@ -73,7 +73,7 @@ class AuthService {
     try {
       final ok = await _localAuth.authenticate(
         localizedReason: 'Unlock your Equb account',
-        options: const AuthenticationOptions(biometricOnly: false),
+        options: const AuthenticationOptions(),
       );
       if (ok) {
         _biometricFailures = 0;
@@ -81,7 +81,7 @@ class AuthService {
       }
       _biometricFailures++;
       return false;
-    } catch (_) {
+    } on Object catch (_) {
       _biometricFailures++;
       return false;
     }
